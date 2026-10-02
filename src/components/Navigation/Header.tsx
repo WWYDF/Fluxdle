@@ -1,14 +1,21 @@
 "use client";
 
-import { ChartBarIcon, QuestionIcon } from "@phosphor-icons/react";
+import { ChartBarIcon, QuestionIcon, SignOutIcon } from "@phosphor-icons/react";
 import { IconButton } from "@/components/IconButton";
 
 type HeaderProps = {
+  signedIn: boolean;
   onHelp: () => void;
   onStats: () => void;
 };
 
-export function Header({ onHelp, onStats }: HeaderProps) {
+async function logout() {
+  await fetch("/api/auth/logout", { method: "POST" });
+  // Full reload so the server renders the signed-out page and client game state resets.
+  window.location.assign("/");
+}
+
+export function Header({ signedIn, onHelp, onStats }: HeaderProps) {
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
       <h1 className="font-serif text-3xl font-bold tracking-tight">Wordle</h1>
@@ -19,6 +26,11 @@ export function Header({ onHelp, onStats }: HeaderProps) {
         <IconButton label="Statistics" onClick={onStats}>
           <ChartBarIcon size={26} />
         </IconButton>
+        {signedIn && (
+          <IconButton label="Log out" onClick={logout} className="hover:text-red-400 transition-colors">
+            <SignOutIcon size={26} />
+          </IconButton>
+        )}
       </nav>
     </header>
   );

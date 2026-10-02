@@ -63,7 +63,7 @@ export function Game({ wordle, signedIn, completion, stats, globalStats }: GameP
 
   return (
     <div className="flex h-dvh flex-col">
-      <Header onHelp={() => setModal("help")} onStats={() => setModal("stats")} />
+      <Header signedIn={signedIn} onHelp={() => setModal("help")} onStats={() => setModal("stats")} />
 
       <main className="flex min-h-0 flex-1 flex-col">
         <LivePlayers players={livePlayers} />
@@ -78,7 +78,8 @@ export function Game({ wordle, signedIn, completion, stats, globalStats }: GameP
       </main>
 
       <Toasts toasts={game.toasts} />
-      <LoginModal open={modal === "login"} />      <HelpModal open={modal === "help"} onClose={closeModal} wordle={wordle} />
+      <LoginModal open={modal === "login"} />
+      <HelpModal open={modal === "help"} onClose={closeModal} wordle={wordle} />
       <StatsModal
         open={modal === "stats"}
         onClose={closeModal}

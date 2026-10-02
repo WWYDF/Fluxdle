@@ -7,9 +7,10 @@ type IconButtonProps = {
   label: string;
   onClick: () => void;
   children: ReactNode;
+  className?: string;
 };
 
-export function IconButton({ label, onClick, children }: IconButtonProps) {
+export function IconButton({ label, onClick, children, className }: IconButtonProps) {
   return (
     <motion.button
       type="button"
@@ -18,7 +19,7 @@ export function IconButton({ label, onClick, children }: IconButtonProps) {
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="flex size-10 cursor-pointer items-center justify-center rounded-full text-foreground"
+      className={`flex size-10 cursor-pointer items-center justify-center rounded-full text-foreground ${className}`}
     >
       {children}
     </motion.button>
