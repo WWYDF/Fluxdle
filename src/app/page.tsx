@@ -2,6 +2,7 @@ import { getTodaysWordle } from "@/core/upstream";
 import { prisma } from "@/core/prisma";
 import { getUserId } from "@/core/session";
 import { getStats } from "@/core/stats";
+import { MAX_GUESSES } from "@/core/wordle";
 import { Game } from "@/components/Game";
 
 // Fetch on every request so the puzzle isn't frozen at build time.
@@ -11,8 +12,12 @@ export default async function Home() {
   const [wordle, userId] = await Promise.all([getTodaysWordle(), getUserId()]);
   const day = wordle.days_since_launch;
 
-  const [user, completion, stats] = await Promise.all([
-    prisma.user.findUnique({ where: { fluxerId: userId }, select: { username: true } }),
+  if (!userId) {
+    const stats = { played: 0, wins: 0, currentStreak: 0, maxStreak: 0, distribution: Array(MAX_GUESSES).fill(0) };
+    return <Game wordle={wordle} signedIn={false} completion={null} stats={stats} />;
+  }
+
+  const [completion, stats] = await Promise.all([
     prisma.completions.findUnique({
       where: { userId_day: { userId, day } },
       select: { guesses: true, won: true },
@@ -20,12 +25,5 @@ export default async function Home() {
     getStats(userId, day),
   ]);
 
-  return (
-    <Game
-      wordle={wordle}
-      username={user?.username ?? null}
-      completion={completion}
-      stats={stats}
-    />
-  );
+  return <Game wordle={wordle} signedIn completion={completion} stats={stats} />;
 }

@@ -1,14 +1,14 @@
 "use server";
 
 import { prisma } from "@/core/prisma";
-import { getUserId } from "@/core/session";
+import { requireUserId } from "@/core/session";
 import { getStats } from "@/core/stats";
 import { MAX_GUESSES } from "@/core/wordle";
 import { WORDS } from "@/core/words";
 import { Stats } from "@/types/game";
 
 export async function createUser(username: string): Promise<{ username?: string; error?: string }> {
-  const userId = await getUserId();
+  const userId = await requireUserId();
   const name = username.trim();
 
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(name)) {
@@ -34,7 +34,7 @@ export async function createUser(username: string): Promise<{ username?: string;
  * from the cached solution rather than trusted from the client.
  */
 export async function recordCompletion(day: number, guesses: string[]): Promise<Stats> {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
   const cached = await prisma.cachedWords.findFirst({ where: { days_since_launch: day } });
   if (!cached) throw new Error(`No cached word for day ${day}`);

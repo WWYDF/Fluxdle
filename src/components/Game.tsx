@@ -11,20 +11,19 @@ import { Keyboard } from "@/components/Keyboard";
 import { Toasts } from "@/components/Toasts";
 import { HelpModal } from "@/components/HelpModal";
 import { StatsModal } from "@/components/StatsModal";
-import { UsernameModal } from "@/components/UsernameModal";
+import { LoginModal } from "@/components/LoginModal";
 
-type ModalName = "username" | "help" | "stats" | null;
+type ModalName = "login" | "help" | "stats" | null;
 
 type GameProps = {
   wordle: Wordle;
-  /** Null until the user has picked one. */
-  username: string | null;
+  signedIn: boolean;
   completion: Completion | null;
   stats: Stats;
 };
 
-export function Game({ wordle, username, completion, stats }: GameProps) {
-  const [modal, setModal] = useState<ModalName>(username ? null : "username");
+export function Game({ wordle, signedIn, completion, stats }: GameProps) {
+  const [modal, setModal] = useState<ModalName>(signedIn ? null : "login");
   const game = useWordle(wordle, {
     completion,
     initialStats: stats,
@@ -35,7 +34,7 @@ export function Game({ wordle, username, completion, stats }: GameProps) {
   // Once saved progress is restored, greet new players or show results for a finished game.
   // Deliberately keyed on `loaded` only, so this runs once rather than on every status change.
   useEffect(() => {
-    if (!game.loaded || modal === "username") return;
+    if (!game.loaded || modal === "login") return;
     if (game.isNewPlayer) setModal("help");
     else if (game.status !== "playing") setModal("stats");
   }, [game.loaded]);
@@ -70,8 +69,7 @@ export function Game({ wordle, username, completion, stats }: GameProps) {
       </main>
 
       <Toasts toasts={game.toasts} />
-      <UsernameModal open={modal === "username"} onCreated={() => setModal("help")} />
-      <HelpModal open={modal === "help"} onClose={closeModal} wordle={wordle} />
+      <LoginModal open={modal === "login"} />      <HelpModal open={modal === "help"} onClose={closeModal} wordle={wordle} />
       <StatsModal
         open={modal === "stats"}
         onClose={closeModal}
