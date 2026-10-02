@@ -105,7 +105,17 @@ function PersonalStats({
   guessCount: number;
 }) {
   const winPercent = stats.played ? Math.round((stats.wins / stats.played) * 100) : 0;
-  const maxCount = Math.max(1, ...stats.distribution);
+
+  // One bar per winning guess count, plus X for games that weren't solved.
+  const bars = [
+    ...stats.distribution.map((count, i) => ({
+      label: String(i + 1),
+      count,
+      isToday: status === "won" && guessCount === i + 1,
+    })),
+    { label: "X", count: stats.played - stats.wins, isToday: status === "lost" },
+  ];
+  const maxCount = Math.max(1, ...bars.map((bar) => bar.count));
 
   return (
     <>
@@ -121,11 +131,10 @@ function PersonalStats({
 
       <h3 className="mb-2 font-bold uppercase tracking-wide">Guess Distribution</h3>
       <div className="mb-6 space-y-1">
-        {stats.distribution.map((count, i) => {
-          const isToday = status === "won" && guessCount === i + 1;
+        {bars.map(({ label, count, isToday }, i) => {
           return (
-            <div key={i} className="flex items-center gap-2 text-sm">
-              <span className="w-3 font-semibold tabular-nums">{i + 1}</span>
+            <div key={label} className="flex items-center gap-2 text-sm">
+              <span className="w-3 font-semibold tabular-nums">{label}</span>
               <motion.div
                 className={`flex min-w-7 justify-end px-2 py-0.5 font-bold text-white ${
                   isToday ? "bg-correct" : "bg-absent"
