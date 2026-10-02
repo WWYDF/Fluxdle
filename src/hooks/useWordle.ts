@@ -2,7 +2,9 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Wordle } from "@/types/nytimes";
-import { EMPTY_STATS, loadGame, loadStats, recordResult, saveGame, Stats } from "@/core/storage";
+import { Completion, Stats } from "@/types/game";
+import { loadGame, saveGame } from "@/core/storage";
+import { recordCompletion } from "@/core/actions";
 import {
   GameStatus,
   getKeyStates,
@@ -16,20 +18,28 @@ import { WORDS } from "@/core/words";
 export type Toast = { id: number; message: string };
 
 type Options = {
+  /** Today's finished game from the database, if there is one. */
+  completion: Completion | null;
+  initialStats: Stats;
   /** Called once the final row has finished revealing (and bouncing, on a win). */
   onComplete?: () => void;
   /** Stops physical keyboard input, e.g. while a modal is open. */
   inputDisabled?: boolean;
 };
 
-export function useWordle(wordle: Wordle, { onComplete, inputDisabled }: Options = {}) {
+export function useWordle(
+  wordle: Wordle,
+  { completion, initialStats, onComplete, inputDisabled }: Options,
+) {
   const solution = wordle.solution.toLowerCase();
   const day = wordle.days_since_launch;
 
-  const [guesses, setGuesses] = useState<string[]>([]);
+  const [guesses, setGuesses] = useState<string[]>(completion?.guesses ?? []);
   const [current, setCurrent] = useState("");
-  const [status, setStatus] = useState<GameStatus>("playing");
-  const [stats, setStats] = useState<Stats>(EMPTY_STATS);
+  const [status, setStatus] = useState<GameStatus>(
+    completion ? (completion.won ? "won" : "lost") : "playing",
+  );
+  const [stats, setStats] = useState<Stats>(initialStats);
   const [loaded, setLoaded] = useState(false);
   const [isNewPlayer, setIsNewPlayer] = useState(false);
 
@@ -39,19 +49,15 @@ export function useWordle(wordle: Wordle, { onComplete, inputDisabled }: Options
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastId = useRef(0);
 
-  // localStorage is only available on the client, so restore after mount.
+  // A finished game comes from the database; an in-progress one is restored from
+  // localStorage, which is only available after mount.
   useEffect(() => {
-    const saved = loadGame(wordle.print_date);
-    const savedStats = loadStats(day);
+    const saved = completion ? null : loadGame(wordle.print_date);
+    if (saved) setGuesses(saved.guesses);
 
-    if (saved) {
-      setGuesses(saved.guesses);
-      setStatus(saved.status);
-    }
-    setStats(savedStats);
-    setIsNewPlayer(!saved && savedStats.played === 0);
+    setIsNewPlayer(!completion && !saved && initialStats.played === 0);
     setLoaded(true);
-  }, [wordle.print_date, day]);
+  }, [wordle.print_date, completion, initialStats.played]);
 
   function showToast(message: string, duration: number | null = 1000) {
     const id = ++toastId.current;
@@ -100,9 +106,12 @@ export function useWordle(wordle: Wordle, { onComplete, inputDisabled }: Options
     setGuesses(nextGuesses);
     setCurrent("");
     setRevealing(true);
-    saveGame({ printDate: wordle.print_date, guesses: nextGuesses, status: nextStatus });
+    saveGame({ printDate: wordle.print_date, guesses: nextGuesses });
     if (nextStatus !== "playing") {
-      setStats(recordResult(day, won, nextGuesses.length));
+      // Saves while the row flips, so stats are usually ready by the time the modal opens.
+      recordCompletion(day, nextGuesses)
+        .then(setStats)
+        .catch(() => showToast("Couldn't save your result", 3000));
     }
 
     setTimeout(() => {

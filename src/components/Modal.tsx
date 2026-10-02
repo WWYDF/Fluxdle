@@ -9,18 +9,20 @@ type ModalProps = {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** When false, the modal can't be closed by Escape, the backdrop, or a close button. */
+  dismissible?: boolean;
   children: ReactNode;
 };
 
-export function Modal({ open, onClose, title, children }: ModalProps) {
+export function Modal({ open, onClose, title, dismissible = true, children }: ModalProps) {
   const titleId = useId();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !dismissible) return;
     const onKeyDown = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  }, [open, dismissible, onClose]);
 
   return (
     <AnimatePresence>
@@ -30,7 +32,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          onClick={onClose}
+          onClick={dismissible ? onClose : undefined}
         >
           <motion.div
             role="dialog"
@@ -43,11 +45,13 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
             transition={{ type: "spring", stiffness: 400, damping: 32 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="absolute right-3 top-3">
-              <IconButton label="Close" onClick={onClose}>
-                <XIcon size={22} />
-              </IconButton>
-            </div>
+            {dismissible && (
+              <div className="absolute right-3 top-3">
+                <IconButton label="Close" onClick={onClose}>
+                  <XIcon size={22} />
+                </IconButton>
+              </div>
+            )}
             <h2 id={titleId} className="mb-4 pr-10 font-serif text-2xl font-bold">
               {title}
             </h2>

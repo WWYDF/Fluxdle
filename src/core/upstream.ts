@@ -1,4 +1,5 @@
 import { Wordle } from "@/types/nytimes";
+import { prisma } from "@/core/prisma";
 
 export async function getTodaysWordle(): Promise<Wordle> {
 

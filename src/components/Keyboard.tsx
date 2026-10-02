@@ -18,7 +18,7 @@ export function Keyboard({ onKey, keyStates }: KeyboardProps) {
     ));
 
   return (
-    <div className="mx-auto flex w-full max-w-[500px] flex-col gap-2 px-2 pb-2" aria-label="Keyboard">
+    <div className="mx-auto flex w-full max-w-125 flex-col gap-2 px-2 pb-10" aria-label="Keyboard">
       <div className="flex gap-1.5">{letterKeys(ROWS[0])}</div>
       <div className="flex gap-1.5">
         <div className="flex-[0.5]" />

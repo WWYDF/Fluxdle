@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Wordle } from "@/types/nytimes";
+import { Completion, Stats } from "@/types/game";
 import { getShareText } from "@/core/wordle";
 import { useWordle } from "@/hooks/useWordle";
 import { Header } from "@/components/Header";
@@ -10,12 +11,23 @@ import { Keyboard } from "@/components/Keyboard";
 import { Toasts } from "@/components/Toasts";
 import { HelpModal } from "@/components/HelpModal";
 import { StatsModal } from "@/components/StatsModal";
+import { UsernameModal } from "@/components/UsernameModal";
 
-type ModalName = "help" | "stats" | null;
+type ModalName = "username" | "help" | "stats" | null;
 
-export function Game({ wordle }: { wordle: Wordle }) {
-  const [modal, setModal] = useState<ModalName>(null);
+type GameProps = {
+  wordle: Wordle;
+  /** Null until the user has picked one. */
+  username: string | null;
+  completion: Completion | null;
+  stats: Stats;
+};
+
+export function Game({ wordle, username, completion, stats }: GameProps) {
+  const [modal, setModal] = useState<ModalName>(username ? null : "username");
   const game = useWordle(wordle, {
+    completion,
+    initialStats: stats,
     onComplete: () => setModal("stats"),
     inputDisabled: modal !== null,
   });
@@ -23,7 +35,7 @@ export function Game({ wordle }: { wordle: Wordle }) {
   // Once saved progress is restored, greet new players or show results for a finished game.
   // Deliberately keyed on `loaded` only, so this runs once rather than on every status change.
   useEffect(() => {
-    if (!game.loaded) return;
+    if (!game.loaded || modal === "username") return;
     if (game.isNewPlayer) setModal("help");
     else if (game.status !== "playing") setModal("stats");
   }, [game.loaded]);
@@ -58,6 +70,7 @@ export function Game({ wordle }: { wordle: Wordle }) {
       </main>
 
       <Toasts toasts={game.toasts} />
+      <UsernameModal open={modal === "username"} onCreated={() => setModal("help")} />
       <HelpModal open={modal === "help"} onClose={closeModal} wordle={wordle} />
       <StatsModal
         open={modal === "stats"}
