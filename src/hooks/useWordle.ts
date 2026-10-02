@@ -3,8 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Wordle } from "@/types/nytimes";
 import { Completion, Stats } from "@/types/game";
-import { loadGame, saveGame } from "@/core/storage";
-import { recordCompletion } from "@/core/actions";
+import { recordGuess } from "@/core/actions";
 import {
   GameStatus,
   getKeyStates,
@@ -18,7 +17,7 @@ import { WORDS } from "@/core/words";
 export type Toast = { id: number; message: string };
 
 type Options = {
-  /** Today's finished game from the database, if there is one. */
+  /** Today's game from the database, finished or not, if there is one. */
   completion: Completion | null;
   initialStats: Stats;
   /** Called once the final row has finished revealing (and bouncing, on a win). */
@@ -37,11 +36,10 @@ export function useWordle(
   const [guesses, setGuesses] = useState<string[]>(completion?.guesses ?? []);
   const [current, setCurrent] = useState("");
   const [status, setStatus] = useState<GameStatus>(
-    completion ? (completion.won ? "won" : "lost") : "playing",
+    completion?.finished ? (completion.won ? "won" : "lost") : "playing",
   );
   const [stats, setStats] = useState<Stats>(initialStats);
-  const [loaded, setLoaded] = useState(false);
-  const [isNewPlayer, setIsNewPlayer] = useState(false);
+  const isNewPlayer = !completion && initialStats.played === 0;
 
   const [revealing, setRevealing] = useState(false);
   const [shakeKey, setShakeKey] = useState(0);
@@ -49,15 +47,8 @@ export function useWordle(
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastId = useRef(0);
 
-  // A finished game comes from the database; an in-progress one is restored from
-  // localStorage, which is only available after mount.
-  useEffect(() => {
-    const saved = completion ? null : loadGame(wordle.print_date);
-    if (saved) setGuesses(saved.guesses);
-
-    setIsNewPlayer(!completion && !saved && initialStats.played === 0);
-    setLoaded(true);
-  }, [wordle.print_date, completion, initialStats.played]);
+  // Guesses are saved one at a time, in order, so a slow request can't let a later guess overtake it.
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
 
   function showToast(message: string, duration: number | null = 1000) {
     const id = ++toastId.current;
@@ -67,7 +58,7 @@ export function useWordle(
     }
   }
 
-  const canType = loaded && status === "playing" && !revealing;
+  const canType = status === "playing" && !revealing;
 
   function addLetter(letter: string) {
     if (!canType || current.length >= WORD_LENGTH) return;
@@ -106,13 +97,11 @@ export function useWordle(
     setGuesses(nextGuesses);
     setCurrent("");
     setRevealing(true);
-    saveGame({ printDate: wordle.print_date, guesses: nextGuesses });
-    if (nextStatus !== "playing") {
-      // Saves while the row flips, so stats are usually ready by the time the modal opens.
-      recordCompletion(day, nextGuesses)
-        .then(setStats)
-        .catch(() => showToast("Couldn't save your result", 3000));
-    }
+    // Saves while the row flips, so final stats are usually ready by the time the modal opens.
+    saveQueue.current = saveQueue.current
+      .then(() => recordGuess(day, guesses.length, current))
+      .then(({ stats }) => stats && setStats(stats))
+      .catch(() => showToast("Couldn't save your guess. Try refreshing.", 3000));
 
     setTimeout(() => {
       setRevealing(false);
@@ -154,7 +143,6 @@ export function useWordle(
     current,
     status,
     stats,
-    loaded,
     isNewPlayer,
     shakeKey,
     bounceRow,

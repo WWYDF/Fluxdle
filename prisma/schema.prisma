@@ -18,7 +18,8 @@ model Completions {
   day                 Int
   word                String
   guesses             String[]
-  won                 Boolean
+  finished            Boolean             @default(false)
+  won                 Boolean?
 
   createdAt           DateTime            @default(now())
 

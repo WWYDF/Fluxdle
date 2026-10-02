@@ -9,7 +9,8 @@ export async function getStats(userId: string, today: number): Promise<Stats> {
       select: { currentStreak: true, bestStreak: true },
     }),
     prisma.completions.findMany({
-      where: { userId },
+      // In-progress games don't count until they're finished.
+      where: { userId, finished: true },
       select: { day: true, guesses: true, won: true },
       orderBy: { day: "desc" },
     }),

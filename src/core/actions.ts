@@ -30,51 +30,66 @@ export async function createUser(username: string): Promise<{ username?: string;
 }
 
 /**
- * Saves a finished game and updates the streak. The result is worked out here
- * from the cached solution rather than trusted from the client.
+ * Appends one guess to today's game so progress syncs across devices. The
+ * result is worked out here from the cached solution rather than trusted from
+ * the client. Returns fresh stats once the guess finishes the game.
+ *
+ * `index` is how many guesses the client had before this one; a mismatch means
+ * another device (or a retried request) got there first, so the guess is rejected.
  */
-export async function recordCompletion(day: number, guesses: string[]): Promise<Stats> {
+export async function recordGuess(
+  day: number,
+  index: number,
+  guess: string,
+): Promise<{ stats: Stats | null }> {
   const userId = await requireUserId();
 
   const cached = await prisma.cachedWords.findFirst({ where: { days_since_launch: day } });
   if (!cached) throw new Error(`No cached word for day ${day}`);
   const solution = cached.solution.toLowerCase();
 
-  const solvedAt = guesses.indexOf(solution);
-  const won = solvedAt !== -1;
-  const isValid =
-    guesses.length > 0 &&
-    guesses.length <= MAX_GUESSES &&
-    guesses.every((g) => g === solution || WORDS.has(g)) &&
-    // A win must end on the solution; a loss must use every guess.
-    (won ? solvedAt === guesses.length - 1 : guesses.length === MAX_GUESSES);
-  if (!isValid) throw new Error("Invalid or unfinished game");
+  if (guess !== solution && !WORDS.has(guess)) throw new Error("Not in word list");
 
   const existing = await prisma.completions.findUnique({
     where: { userId_day: { userId, day } },
   });
+  const previous = existing?.guesses ?? [];
 
-  if (!existing) {
-    const [user, yesterday] = await Promise.all([
-      prisma.user.findUniqueOrThrow({ where: { fluxerId: userId } }),
-      prisma.completions.findUnique({
-        where: { userId_day: { userId, day: day - 1 } },
-        select: { won: true },
-      }),
-    ]);
+  if (existing?.finished) throw new Error("Game already finished");
+  if (previous.length !== index) throw new Error("Guesses out of sync");
 
-    const currentStreak = won ? (yesterday?.won ? user.currentStreak : 0) + 1 : 0;
+  const guesses = [...previous, guess];
+  const won = guess === solution;
+  const finished = won || guesses.length === MAX_GUESSES;
 
-    await prisma.$transaction([
-      prisma.completions.create({
-        data: { userId, day, word: solution, guesses, won },
-      }),
-      prisma.user.update({
-        where: { fluxerId: userId },
-        data: { currentStreak, bestStreak: Math.max(user.bestStreak, currentStreak) },
-      }),
-    ]);
+  const saveGuess = prisma.completions.upsert({
+    where: { userId_day: { userId, day } },
+    create: { userId, day, word: solution, guesses, finished, won: finished ? won : null },
+    update: { guesses, finished, won: finished ? won : null },
+  });
+
+  if (!finished) {
+    await saveGuess;
+    return { stats: null };
   }
 
-  return getStats(userId, day);
+  const [user, yesterday] = await Promise.all([
+    prisma.user.findUniqueOrThrow({ where: { fluxerId: userId } }),
+    prisma.completions.findUnique({
+      where: { userId_day: { userId, day: day - 1 } },
+      select: { won: true },
+    }),
+  ]);
+
+  const currentStreak = won ? (yesterday?.won ? user.currentStreak : 0) + 1 : 0;
+
+  await prisma.$transaction([
+    saveGuess,
+    prisma.user.update({
+      where: { fluxerId: userId },
+      data: { currentStreak, bestStreak: Math.max(user.bestStreak, currentStreak) },
+    }),
+  ]);
+
+  return { stats: await getStats(userId, day) };
 }

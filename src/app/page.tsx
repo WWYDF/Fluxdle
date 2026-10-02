@@ -20,7 +20,7 @@ export default async function Home() {
   const [completion, stats] = await Promise.all([
     prisma.completions.findUnique({
       where: { userId_day: { userId, day } },
-      select: { guesses: true, won: true },
+      select: { guesses: true, finished: true, won: true },
     }),
     getStats(userId, day),
   ]);

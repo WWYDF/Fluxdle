@@ -8,5 +8,6 @@ export type Stats = {
 
 export type Completion = {
   guesses: string[],
-  won: boolean,
+  finished: boolean,
+  won: boolean | null, // null until finished
 }

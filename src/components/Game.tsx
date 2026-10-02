@@ -31,13 +31,12 @@ export function Game({ wordle, signedIn, completion, stats }: GameProps) {
     inputDisabled: modal !== null,
   });
 
-  // Once saved progress is restored, greet new players or show results for a finished game.
-  // Deliberately keyed on `loaded` only, so this runs once rather than on every status change.
+  // On first load, greet new players or show results for an already finished game.
   useEffect(() => {
-    if (!game.loaded || modal === "login") return;
+    if (modal === "login") return;
     if (game.isNewPlayer) setModal("help");
     else if (game.status !== "playing") setModal("stats");
-  }, [game.loaded]);
+  }, []);
 
   async function share() {
     const text = getShareText(game.guesses, game.solution, wordle.days_since_launch, game.status);
@@ -56,9 +55,7 @@ export function Game({ wordle, signedIn, completion, stats }: GameProps) {
       <Header onHelp={() => setModal("help")} onStats={() => setModal("stats")} />
 
       <main className="flex min-h-0 flex-1 flex-col">
-        {/* Remount once storage loads so restored rows appear without replaying the flip. */}
         <Board
-          key={game.loaded ? "loaded" : "initial"}
           guesses={game.guesses}
           current={game.current}
           solution={game.solution}
