@@ -15,6 +15,7 @@ const DEBOUNCE_MS = 5_000;
 
 export type ReportPlayer = {
   username: string;
+  avatarUrl: string | null;
   rows: LetterState[][];
   finished: boolean;
   won: boolean | null;
@@ -24,13 +25,14 @@ export type ReportPlayer = {
 export async function getReportPlayers(day: number): Promise<ReportPlayer[]> {
   const completions = await prisma.completions.findMany({
     where: { day, guesses: { isEmpty: false } },
-    include: { user: { select: { username: true } } },
+    include: { user: { select: { username: true, avatarUrl: true } } },
     orderBy: { createdAt: "asc" },
   });
 
   return completions
     .map((c) => ({
       username: c.user.username,
+      avatarUrl: c.user.avatarUrl,
       rows: c.guesses.map((guess) => evaluateGuess(guess, c.word)),
       finished: c.finished,
       won: c.won,

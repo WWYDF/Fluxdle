@@ -22,6 +22,26 @@ const CARD_W = BOARD + 32;
 const CARD_H = MAX_GUESSES * TILE + (MAX_GUESSES - 1) * GAP + 64;
 const PADDING = 24;
 const MAX_COLUMNS = 6;
+const AVATAR = 18;
+
+/**
+ * Satori can't decode WebP, so ask the CDN for a PNG of the same avatar (animated ones
+ * come back as their first frame). Inlined up front so one dead avatar falls back to an
+ * initial instead of failing the whole render.
+ */
+async function loadAvatar(url: string | null): Promise<string | null> {
+  if (!url) return null;
+  try {
+    const png = new URL(url);
+    png.pathname = png.pathname.replace(/\.(webp|gif)$/, ".png");
+    png.searchParams.set("size", "64");
+    const res = await fetch(png, { signal: AbortSignal.timeout(3_000) });
+    if (!res.ok) return null;
+    return `data:image/png;base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
 
 /** PNG of everyone's board for a day, colours only. Embedded by the webhook in core/report. */
 export async function GET(_req: Request, { params }: { params: Promise<{ day: string }> }) {
@@ -29,6 +49,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ day: st
   if (!Number.isInteger(day)) return new Response("Bad request", { status: 400 });
 
   const players = await getReportPlayers(day);
+  const avatars = await Promise.all(players.map((p) => loadAvatar(p.avatarUrl)));
   const columns = Math.max(1, Math.min(players.length, MAX_COLUMNS));
   const rows = Math.max(1, Math.ceil(players.length / columns));
 
@@ -51,7 +72,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ day: st
             Nobody has played yet
           </div>
         ) : (
-          players.map((p) => <Card key={p.username} player={p} />)
+          players.map((p, i) => <Card key={p.username} player={p} avatar={avatars[i]} />)
         )}
       </div>
     ),
@@ -63,7 +84,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ day: st
   );
 }
 
-function Card({ player }: { player: ReportPlayer }) {
+function Card({ player, avatar }: { player: ReportPlayer; avatar: string | null }) {
   const tries = player.finished && !player.won ? "X" : player.rows.length;
   const score = `${tries}/${MAX_GUESSES}${player.finished ? "" : "…"}`;
 
@@ -78,17 +99,37 @@ function Card({ player }: { player: ReportPlayer }) {
         paddingTop: 8,
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          maxWidth: CARD_W - 8,
-          overflow: "hidden",
-          fontSize: 15,
-          fontWeight: 700,
-          marginBottom: 8,
-        }}
-      >
-        {player.username}
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+        {avatar ? (
+          <img src={avatar} width={AVATAR} height={AVATAR} style={{ borderRadius: AVATAR / 2 }} />
+        ) : (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: AVATAR,
+              height: AVATAR,
+              borderRadius: AVATAR / 2,
+              backgroundColor: COLORS.empty,
+              fontSize: 11,
+              fontWeight: 700,
+            }}
+          >
+            {player.username[0].toUpperCase()}
+          </div>
+        )}
+        <div
+          style={{
+            display: "flex",
+            maxWidth: CARD_W - 8 - AVATAR - 6,
+            overflow: "hidden",
+            fontSize: 15,
+            fontWeight: 700,
+          }}
+        >
+          {player.username}
+        </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: GAP }}>
         {Array.from({ length: MAX_GUESSES }, (_, r) => (
