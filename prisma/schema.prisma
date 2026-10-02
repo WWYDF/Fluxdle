@@ -49,6 +49,13 @@ model CachedWords {
   createdAt           DateTime            @default(now())
 }
 
+model DailyReport {
+  day                 Int                 @id
+  messageId           String              // Fluxer webhook message that gets edited as people play
+
+  createdAt           DateTime            @default(now())
+}
+
 model GlobalStats {
   id                  Int                 @id @default(1)
   streak              Int                 @default(0)

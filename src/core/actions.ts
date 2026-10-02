@@ -4,6 +4,7 @@ import { prisma } from "@/core/prisma";
 import { requireUserId } from "@/core/session";
 import { getStats } from "@/core/stats";
 import { publishGuess } from "@/core/live";
+import { queueReport } from "@/core/report";
 import { getGlobalStats, incrementGamesPlayed, refreshWinRate } from "@/core/globalStats";
 import { MAX_GUESSES } from "@/core/wordle";
 import { WORDS } from "@/core/words";
@@ -71,8 +72,10 @@ export async function recordGuess(
   });
 
   // Live updates are best-effort; a failure there shouldn't fail the guess.
-  const broadcast = () =>
-    publishGuess(day, userId, guesses, solution, finished, finished ? won : null).catch(() => {});
+  const broadcast = () => {
+    queueReport(day);
+    return publishGuess(day, userId, guesses, solution, finished, finished ? won : null).catch(() => {});
+  };
 
   if (!finished) {
     await saveGuess;
