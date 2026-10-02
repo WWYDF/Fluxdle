@@ -1,5 +1,6 @@
 import { Wordle } from "@/types/nytimes";
 import { prisma } from "@/core/prisma";
+import { rolloverGlobalStats } from "@/core/globalStats";
 
 export async function getTodaysWordle(): Promise<Wordle> {
 
@@ -27,6 +28,11 @@ export async function getTodaysWordle(): Promise<Wordle> {
       days_since_launch: data.days_since_launch,
       editor: data.editor
     }});
+
+    // First request of a new day: roll the day-based global stats over. Not worth failing the page for.
+    await rolloverGlobalStats(data.days_since_launch).catch((err) =>
+      console.error("Global stats rollover failed", err),
+    );
 
     return data;
   } else {

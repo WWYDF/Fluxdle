@@ -4,9 +4,10 @@ import { prisma } from "@/core/prisma";
 import { requireUserId } from "@/core/session";
 import { getStats } from "@/core/stats";
 import { publishGuess } from "@/core/live";
+import { getGlobalStats, incrementGamesPlayed, refreshWinRate } from "@/core/globalStats";
 import { MAX_GUESSES } from "@/core/wordle";
 import { WORDS } from "@/core/words";
-import { Stats } from "@/types/game";
+import { GlobalStats, Stats } from "@/types/game";
 
 export async function createUser(username: string): Promise<{ username?: string; error?: string }> {
   const userId = await requireUserId();
@@ -42,7 +43,7 @@ export async function recordGuess(
   day: number,
   index: number,
   guess: string,
-): Promise<{ stats: Stats | null }> {
+): Promise<{ stats: Stats | null; global: GlobalStats | null }> {
   const userId = await requireUserId();
 
   const cached = await prisma.cachedWords.findFirst({ where: { days_since_launch: day } });
@@ -76,7 +77,7 @@ export async function recordGuess(
   if (!finished) {
     await saveGuess;
     void broadcast();
-    return { stats: null };
+    return { stats: null, global: null };
   }
 
   const [user, yesterday] = await Promise.all([
@@ -95,8 +96,11 @@ export async function recordGuess(
       where: { fluxerId: userId },
       data: { currentStreak, bestStreak: Math.max(user.bestStreak, currentStreak) },
     }),
+    incrementGamesPlayed(),
   ]);
   void broadcast();
+  await refreshWinRate();
 
-  return { stats: await getStats(userId, day) };
+  const [stats, global] = await Promise.all([getStats(userId, day), getGlobalStats()]);
+  return { stats, global };
 }

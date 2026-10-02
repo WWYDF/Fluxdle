@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Wordle } from "@/types/nytimes";
-import { Completion, Stats } from "@/types/game";
+import { Completion, GlobalStats, Stats } from "@/types/game";
 import { getShareText } from "@/core/wordle";
 import { useWordle } from "@/hooks/useWordle";
 import { useLivePlayers, useReportTyping } from "@/hooks/useLive";
@@ -22,13 +22,15 @@ type GameProps = {
   signedIn: boolean;
   completion: Completion | null;
   stats: Stats;
+  globalStats: GlobalStats;
 };
 
-export function Game({ wordle, signedIn, completion, stats }: GameProps) {
+export function Game({ wordle, signedIn, completion, stats, globalStats }: GameProps) {
   const [modal, setModal] = useState<ModalName>(signedIn ? null : "login");
   const game = useWordle(wordle, {
     completion,
     initialStats: stats,
+    initialGlobalStats: globalStats,
     onComplete: () => setModal("stats"),
     inputDisabled: modal !== null,
   });
@@ -81,6 +83,7 @@ export function Game({ wordle, signedIn, completion, stats }: GameProps) {
         open={modal === "stats"}
         onClose={closeModal}
         stats={game.stats}
+        globalStats={game.globalStats}
         status={game.status}
         guessCount={game.guesses.length}
         onShare={share}

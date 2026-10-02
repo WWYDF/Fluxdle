@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Wordle } from "@/types/nytimes";
-import { Completion, Stats } from "@/types/game";
+import { Completion, GlobalStats, Stats } from "@/types/game";
 import { recordGuess } from "@/core/actions";
 import {
   GameStatus,
@@ -20,6 +20,7 @@ type Options = {
   /** Today's game from the database, finished or not, if there is one. */
   completion: Completion | null;
   initialStats: Stats;
+  initialGlobalStats: GlobalStats;
   /** Called once the final row has finished revealing (and bouncing, on a win). */
   onComplete?: () => void;
   /** Stops physical keyboard input, e.g. while a modal is open. */
@@ -28,7 +29,7 @@ type Options = {
 
 export function useWordle(
   wordle: Wordle,
-  { completion, initialStats, onComplete, inputDisabled }: Options,
+  { completion, initialStats, initialGlobalStats, onComplete, inputDisabled }: Options,
 ) {
   const solution = wordle.solution.toLowerCase();
   const day = wordle.days_since_launch;
@@ -39,6 +40,7 @@ export function useWordle(
     completion?.finished ? (completion.won ? "won" : "lost") : "playing",
   );
   const [stats, setStats] = useState<Stats>(initialStats);
+  const [globalStats, setGlobalStats] = useState<GlobalStats>(initialGlobalStats);
   const isNewPlayer = !completion && initialStats.played === 0;
 
   const [revealing, setRevealing] = useState(false);
@@ -100,7 +102,10 @@ export function useWordle(
     // Saves while the row flips, so final stats are usually ready by the time the modal opens.
     saveQueue.current = saveQueue.current
       .then(() => recordGuess(day, guesses.length, current))
-      .then(({ stats }) => stats && setStats(stats))
+      .then(({ stats, global }) => {
+        if (stats) setStats(stats);
+        if (global) setGlobalStats(global);
+      })
       .catch(() => showToast("Couldn't save your guess. Try refreshing.", 3000));
 
     setTimeout(() => {
@@ -143,6 +148,7 @@ export function useWordle(
     current,
     status,
     stats,
+    globalStats,
     isNewPlayer,
     shakeKey,
     bounceRow,
