@@ -28,7 +28,7 @@ export function Row({ letters, evaluation, shakeKey = 0, isActive = false, bounc
   }, [shakeKey, isActive, animate, scope]);
 
   return (
-    <div ref={scope} className="grid grid-cols-5 gap-1.25 perspective-[1000px]">
+    <div ref={scope} className="grid grid-cols-5 gap-1.25">
       {Array.from({ length: WORD_LENGTH }, (_, i) => (
         <Tile
           key={i}

@@ -42,8 +42,13 @@ export function Tile({ letter, state, index = 0, bounce = false, size = "board" 
     } else if (!isRevealed(prev) && isRevealed(state)) {
       animate(
         scope.current,
+        // No perspective, so the flip reads as a flat vertical squash like NYT's.
         { rotateX: [0, 90, 0] },
-        { duration: FLIP_DURATION / 1000, delay: (index * FLIP_STAGGER) / 1000, ease: "easeIn" },
+        {
+          duration: FLIP_DURATION / 1000,
+          delay: (index * FLIP_STAGGER) / 1000,
+          ease: ["easeIn", "easeOut"],
+        },
       );
     }
   }, [state, index, animate, scope]);

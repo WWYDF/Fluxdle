@@ -23,7 +23,7 @@ export function HelpModal({ open, onClose, wordle }: HelpModalProps) {
     <Modal open={open} onClose={onClose} title="How To Play">
       <p className="mb-3 text-lg">Guess the Wordle in 6 tries.</p>
       <ul className="mb-5 list-disc space-y-1 pl-5">
-        <li>Each guess must be a 5-letter word.</li>
+        <li>Each guess must be a valid 5-letter word.</li>
         <li>The color of the tiles will change to show how close your guess was to the word.</li>
       </ul>
 

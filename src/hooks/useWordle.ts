@@ -11,6 +11,7 @@ import {
   WIN_MESSAGES,
   WORD_LENGTH,
 } from "@/core/wordle";
+import { WORDS } from "@/core/words";
 
 export type Toast = { id: number; message: string };
 
@@ -78,6 +79,13 @@ export function useWordle(wordle: Wordle, { onComplete, inputDisabled }: Options
     if (current.length < WORD_LENGTH) {
       setShakeKey((k) => k + 1);
       showToast("Not enough letters");
+      return;
+    }
+
+    // Always accept the solution, in case it's newer than the word list.
+    if (!WORDS.has(current) && current !== solution) {
+      setShakeKey((k) => k + 1);
+      showToast("Not in word list");
       return;
     }
 
