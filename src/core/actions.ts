@@ -3,6 +3,7 @@
 import { prisma } from "@/core/prisma";
 import { requireUserId } from "@/core/session";
 import { getStats } from "@/core/stats";
+import { publishGuess } from "@/core/live";
 import { MAX_GUESSES } from "@/core/wordle";
 import { WORDS } from "@/core/words";
 import { Stats } from "@/types/game";
@@ -68,8 +69,13 @@ export async function recordGuess(
     update: { guesses, finished, won: finished ? won : null },
   });
 
+  // Live updates are best-effort; a failure there shouldn't fail the guess.
+  const broadcast = () =>
+    publishGuess(day, userId, guesses, solution, finished, finished ? won : null).catch(() => {});
+
   if (!finished) {
     await saveGuess;
+    void broadcast();
     return { stats: null };
   }
 
@@ -90,6 +96,7 @@ export async function recordGuess(
       data: { currentStreak, bestStreak: Math.max(user.bestStreak, currentStreak) },
     }),
   ]);
+  void broadcast();
 
   return { stats: await getStats(userId, day) };
 }

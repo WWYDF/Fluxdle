@@ -5,6 +5,8 @@ import { Wordle } from "@/types/nytimes";
 import { Completion, Stats } from "@/types/game";
 import { getShareText } from "@/core/wordle";
 import { useWordle } from "@/hooks/useWordle";
+import { useLivePlayers, useReportTyping } from "@/hooks/useLive";
+import { LivePlayers } from "@/components/Live/LivePlayers";
 import { Header } from "@/components/Navigation/Header";
 import { Board } from "@/components/Game/Board";
 import { Keyboard } from "@/components/Game/Keyboard";
@@ -31,6 +33,13 @@ export function Game({ wordle, signedIn, completion, stats }: GameProps) {
     inputDisabled: modal !== null,
   });
 
+  const livePlayers = useLivePlayers(signedIn);
+  useReportTyping(
+    wordle.days_since_launch,
+    game.current.length,
+    signedIn && game.status === "playing",
+  );
+
   // On first load, greet new players or show results for an already finished game.
   useEffect(() => {
     if (modal === "login") return;
@@ -55,6 +64,7 @@ export function Game({ wordle, signedIn, completion, stats }: GameProps) {
       <Header onHelp={() => setModal("help")} onStats={() => setModal("stats")} />
 
       <main className="flex min-h-0 flex-1 flex-col">
+        <LivePlayers players={livePlayers} />
         <Board
           guesses={game.guesses}
           current={game.current}
