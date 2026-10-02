@@ -44,4 +44,6 @@ model CachedWords {
   print_date          String
   days_since_launch   Int
   editor              String
+
+  createdAt           DateTime            @default(now())
 }
