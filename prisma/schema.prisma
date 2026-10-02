@@ -20,6 +20,8 @@ model Completions {
   guesses             String[]
   won                 Boolean
 
+  createdAt           DateTime            @default(now())
+
   @@id([userId, day])
 }
 
@@ -28,4 +30,18 @@ model User {
   username            String              @unique
   avatarUrl           String?
   wordles             Completions[]
+
+  currentStreak       Int                 @default(0)
+  bestStreak          Int                 @default(0)
+
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @default(now()) @updatedAt
+}
+
+model CachedWords {
+  id                  Int                 @id
+  solution            String
+  print_date          String
+  days_since_launch   Int
+  editor              String
 }
