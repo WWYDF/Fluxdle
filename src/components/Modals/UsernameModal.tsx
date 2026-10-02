@@ -4,7 +4,7 @@ import { FormEvent, useState, useTransition } from "react";
 import { motion } from "framer-motion";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { createUser } from "@/core/actions";
-import { Modal } from "@/components/Modal";
+import { Modal } from "@/components/Modals/Modal";
 
 type UsernameModalProps = {
   open: boolean;

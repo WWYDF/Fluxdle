@@ -5,13 +5,13 @@ import { Wordle } from "@/types/nytimes";
 import { Completion, Stats } from "@/types/game";
 import { getShareText } from "@/core/wordle";
 import { useWordle } from "@/hooks/useWordle";
-import { Header } from "@/components/Header";
-import { Board } from "@/components/Board";
-import { Keyboard } from "@/components/Keyboard";
+import { Header } from "@/components/Navigation/Header";
+import { Board } from "@/components/Game/Board";
+import { Keyboard } from "@/components/Game/Keyboard";
 import { Toasts } from "@/components/Toasts";
-import { HelpModal } from "@/components/HelpModal";
-import { StatsModal } from "@/components/StatsModal";
-import { LoginModal } from "@/components/LoginModal";
+import { HelpModal } from "@/components/Modals/HelpModal";
+import { StatsModal } from "@/components/Modals/StatsModal";
+import { LoginModal } from "@/components/Modals/LoginModal";
 
 type ModalName = "login" | "help" | "stats" | null;
 

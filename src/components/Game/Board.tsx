@@ -1,7 +1,7 @@
 "use client";
 
 import { evaluateGuess, MAX_GUESSES } from "@/core/wordle";
-import { Row } from "@/components/Row";
+import { Row } from "@/components/Game/Row";
 
 type BoardProps = {
   guesses: string[];

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useAnimate } from "framer-motion";
 import { LetterState, WORD_LENGTH } from "@/core/wordle";
-import { Tile } from "@/components/Tile";
+import { Tile } from "@/components/Game/Tile";
 
 type RowProps = {
   letters: string;

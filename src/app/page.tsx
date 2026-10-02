@@ -3,7 +3,7 @@ import { prisma } from "@/core/prisma";
 import { getUserId } from "@/core/session";
 import { getStats } from "@/core/stats";
 import { MAX_GUESSES } from "@/core/wordle";
-import { Game } from "@/components/Game";
+import { Game } from "@/components/Game/Game";
 
 // Fetch on every request so the puzzle isn't frozen at build time.
 export const dynamic = "force-dynamic";

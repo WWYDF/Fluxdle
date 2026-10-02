@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { SignInIcon } from "@phosphor-icons/react";
-import { Modal } from "@/components/Modal";
+import { Modal } from "@/components/Modals/Modal";
 
 type LoginModalProps = {
   open: boolean;

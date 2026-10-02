@@ -2,7 +2,7 @@
 
 import { BackspaceIcon } from "@phosphor-icons/react";
 import { LetterState } from "@/core/wordle";
-import { Key } from "@/components/Key";
+import { Key } from "@/components/Game/Key";
 
 const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
 

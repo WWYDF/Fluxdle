@@ -3,8 +3,8 @@
 import { format, parseISO } from "date-fns";
 import { TileState } from "@/core/wordle";
 import { Wordle } from "@/types/nytimes";
-import { Modal } from "@/components/Modal";
-import { Tile } from "@/components/Tile";
+import { Modal } from "@/components/Modals/Modal";
+import { Tile } from "@/components/Game/Tile";
 
 const EXAMPLES: { word: string; index: number; state: TileState; text: string }[] = [
   { word: "wordy", index: 0, state: "correct", text: "is in the word and in the correct spot." },

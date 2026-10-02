@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { ShareNetworkIcon } from "@phosphor-icons/react";
 import { Stats } from "@/types/game";
 import { GameStatus } from "@/core/wordle";
-import { Modal } from "@/components/Modal";
+import { Modal } from "@/components/Modals/Modal";
 import { Countdown } from "@/components/Countdown";
 
 type StatsModalProps = {
