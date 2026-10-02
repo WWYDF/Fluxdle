@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAnimate } from "framer-motion";
 import { FLIP_DURATION, FLIP_STAGGER, TileState } from "@/core/wordle";
 
@@ -64,9 +64,12 @@ export function Tile({ letter, state, index = 0, bounce = false, size = "board" 
     );
   }, [bounce, index, animate, scope]);
 
-  // Swap colours exactly when the tile is edge-on, halfway through its flip.
+  // Swap colours exactly when the tile is edge-on, halfway through its flip. Only tiles that
+  // mount unrevealed ever flip; ones restored already revealed (e.g. on reload) skip the delay,
+  // otherwise a late-applied stylesheet would show them colourless until the delay ran out.
+  const [canFlip] = useState(() => !isRevealed(state));
   const colorDelay = index * FLIP_STAGGER + FLIP_DURATION / 2;
-  const transition = isRevealed(state)
+  const transition = canFlip && isRevealed(state)
     ? `background-color 0s ${colorDelay}ms, border-color 0s ${colorDelay}ms, color 0s ${colorDelay}ms`
     : undefined;
 
