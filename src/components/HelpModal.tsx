@@ -45,7 +45,7 @@ export function HelpModal({ open, onClose, wordle }: HelpModalProps) {
 
       <p className="mt-6 border-t border-border pt-4 text-sm text-muted">
         Puzzle #{wordle.days_since_launch} for{" "}
-        {format(parseISO(wordle.print_date), "MMMM d, yyyy")}, edited by {wordle.editor}.
+        {format(parseISO(wordle.print_date), "MMMM d, yyyy")}.
       </p>
     </Modal>
   );
