@@ -1,0 +1,84 @@
+"use client";
+
+import { motion } from "framer-motion";
+import { ShareNetworkIcon } from "@phosphor-icons/react";
+import { Stats } from "@/core/storage";
+import { GameStatus } from "@/core/wordle";
+import { Modal } from "@/components/Modal";
+import { Countdown } from "@/components/Countdown";
+
+type StatsModalProps = {
+  open: boolean;
+  onClose: () => void;
+  stats: Stats;
+  status: GameStatus;
+  /** Number of guesses used today, highlighted in the distribution when won. */
+  guessCount: number;
+  onShare: () => void;
+};
+
+export function StatsModal({ open, onClose, stats, status, guessCount, onShare }: StatsModalProps) {
+  const winPercent = stats.played ? Math.round((stats.wins / stats.played) * 100) : 0;
+  const maxCount = Math.max(1, ...stats.distribution);
+
+  const summary = [
+    { label: "Played", value: stats.played },
+    { label: "Win %", value: winPercent },
+    { label: "Current Streak", value: stats.currentStreak },
+    { label: "Max Streak", value: stats.maxStreak },
+  ];
+
+  return (
+    <Modal open={open} onClose={onClose} title="Statistics">
+      <dl className="mb-6 grid grid-cols-4 gap-2 text-center">
+        {summary.map(({ label, value }) => (
+          <div key={label} className="flex flex-col-reverse">
+            <dt className="text-xs leading-tight">{label}</dt>
+            <dd className="text-3xl font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <h3 className="mb-2 font-bold uppercase tracking-wide">Guess Distribution</h3>
+      <div className="mb-6 space-y-1">
+        {stats.distribution.map((count, i) => {
+          const isToday = status === "won" && guessCount === i + 1;
+          return (
+            <div key={i} className="flex items-center gap-2 text-sm">
+              <span className="w-3 font-semibold tabular-nums">{i + 1}</span>
+              <motion.div
+                className={`flex min-w-7 justify-end px-2 py-0.5 font-bold text-white ${
+                  isToday ? "bg-correct" : "bg-absent"
+                }`}
+                initial={{ width: "0%" }}
+                animate={{ width: `${(count / maxCount) * 100}%` }}
+                transition={{ duration: 0.5, delay: 0.1 + i * 0.05, ease: "easeOut" }}
+              >
+                {count}
+              </motion.div>
+            </div>
+          );
+        })}
+      </div>
+
+      {status !== "playing" && (
+        <div className="flex items-center justify-between gap-4 border-t border-border pt-5">
+          <div className="flex flex-col">
+            <span className="text-xs font-bold uppercase tracking-wide">Next Wordle</span>
+            <Countdown />
+          </div>
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.96 }}
+            onClick={onShare}
+            className="flex cursor-pointer items-center gap-2 rounded-full bg-correct px-6 py-3 font-bold text-white"
+          >
+            Share
+            <ShareNetworkIcon size={20} weight="bold" />
+          </motion.button>
+        </div>
+      )}
+    </Modal>
+  );
+}
