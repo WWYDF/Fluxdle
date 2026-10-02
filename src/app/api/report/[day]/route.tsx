@@ -19,10 +19,12 @@ const TILE = 20;
 const GAP = 4;
 const BOARD = WORD_LENGTH * TILE + (WORD_LENGTH - 1) * GAP;
 const CARD_W = BOARD + 32;
-const CARD_H = MAX_GUESSES * TILE + (MAX_GUESSES - 1) * GAP + 64;
+const CARD_H = MAX_GUESSES * TILE + (MAX_GUESSES - 1) * GAP + 48;
 const PADDING = 24;
-const MAX_COLUMNS = 6;
-const AVATAR = 18;
+// Always this many columns wide, so the image keeps the same width however many have played.
+const COLUMNS = 6;
+const WIDTH = PADDING * 2 + COLUMNS * CARD_W + (COLUMNS - 1) * GAP * 2;
+const AVATAR = 24;
 
 /**
  * Satori can't decode WebP, so ask the CDN for a PNG of the same avatar (animated ones
@@ -50,8 +52,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ day: st
 
   const players = await getReportPlayers(day);
   const avatars = await Promise.all(players.map((p) => loadAvatar(p.avatarUrl)));
-  const columns = Math.max(1, Math.min(players.length, MAX_COLUMNS));
-  const rows = Math.max(1, Math.ceil(players.length / columns));
+  const rows = Math.max(1, Math.ceil(players.length / COLUMNS));
 
   return new ImageResponse(
     (
@@ -59,6 +60,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ day: st
         style={{
           display: "flex",
           flexWrap: "wrap",
+          justifyContent: "center",
           gap: GAP * 2,
           padding: PADDING,
           width: "100%",
@@ -77,7 +79,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ day: st
       </div>
     ),
     {
-      width: PADDING * 2 + columns * CARD_W + (columns - 1) * GAP * 2,
+      width: WIDTH,
       height: PADDING * 2 + rows * CARD_H + (rows - 1) * GAP * 2,
       headers: { "Cache-Control": "no-store" },
     },
@@ -85,9 +87,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ day: st
 }
 
 function Card({ player, avatar }: { player: ReportPlayer; avatar: string | null }) {
-  const tries = player.finished && !player.won ? "X" : player.rows.length;
-  const score = `${tries}/${MAX_GUESSES}${player.finished ? "" : "…"}`;
-
   return (
     <div
       style={{
@@ -112,7 +111,7 @@ function Card({ player, avatar }: { player: ReportPlayer; avatar: string | null 
               height: AVATAR,
               borderRadius: AVATAR / 2,
               backgroundColor: COLORS.empty,
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: 700,
             }}
           >
@@ -140,7 +139,6 @@ function Card({ player, avatar }: { player: ReportPlayer; avatar: string | null 
           </div>
         ))}
       </div>
-      <div style={{ display: "flex", marginTop: 8, fontSize: 13, color: COLORS.muted }}>{score}</div>
     </div>
   );
 }
@@ -152,7 +150,7 @@ function Square({ state }: { state?: LetterState }) {
         width: TILE,
         height: TILE,
         backgroundColor: state ? COLORS[state] : "transparent",
-        border: state ? "none" : `2px solid ${COLORS.empty}`,
+        border: state ? "none" : `1px solid ${COLORS.empty}`,
       }}
     />
   );
