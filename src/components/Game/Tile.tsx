@@ -14,8 +14,10 @@ const STATE_CLASSES: Record<TileState, string> = {
 
 const SIZE_CLASSES = {
   // Fills its grid cell; the font scales with the Board's container.
-  board: "h-full w-full text-[min(2rem,10cqw,8cqh)]",
-  small: "size-9 text-xl",
+  board: "h-full w-full border-2 text-[min(2rem,10cqw,8cqh)]",
+  small: "size-9 border-2 text-xl",
+  // Letterless squares for other players' boards; typed squares just get the tbd border, like the main board.
+  mini: "size-2.5 border",
 };
 
 type TileProps = {
@@ -72,7 +74,7 @@ export function Tile({ letter, state, index = 0, bounce = false, size = "board" 
     <div
       ref={scope}
       style={{ transition }}
-      className={`flex select-none items-center justify-center border-2 font-bold uppercase leading-none ${SIZE_CLASSES[size]} ${STATE_CLASSES[state]}`}
+      className={`flex select-none items-center justify-center font-bold uppercase leading-none ${SIZE_CLASSES[size]} ${STATE_CLASSES[state]}`}
       aria-label={letter ? `${letter}, ${state === "tbd" ? "not submitted" : state}` : "empty"}
     >
       {letter}

@@ -32,12 +32,13 @@ export function LivePlayers({ players }: { players: LivePlayer[] }) {
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
-              className="flex w-16 shrink-0 flex-col items-center gap-1.5 border border-zinc-600 p-2 rounded-xl shadow-lg"
+              // w-20 minus p-2 and the border leaves 62px, exactly the MiniBoard's width.
+              className="flex w-20 shrink-0 flex-col items-center gap-2 border border-zinc-600 p-2 rounded-xl shadow-lg"
               aria-label={`${player.username}: ${describe(player)}`}
               title={player.username}
             >
-              <Avatar src={player.avatarUrl} size={28} />
-              <span className="w-full truncate text-center text-xs font-semibold">
+              <Avatar src={player.avatarUrl} size={34} />
+              <span className="w-full truncate text-center text-sm font-semibold">
                 {player.username}
               </span>
               <MiniBoard rows={player.rows} typing={player.typing} finished={player.finished} />
