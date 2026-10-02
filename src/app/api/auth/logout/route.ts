@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { clearSession } from "@/core/auth";
 
-export async function POST(req: NextRequest) {
+export async function POST() {
   await clearSession();
-  return NextResponse.redirect(new URL("/", req.url), 303);
+  // Relative, so it isn't rewritten to the internal host behind a reverse proxy.
+  return new NextResponse(null, { status: 303, headers: { Location: "/" } });
 }
