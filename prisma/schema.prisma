@@ -52,6 +52,7 @@ model CachedWords {
 model DailyReport {
   day                 Int                 @id
   messageId           String              // Fluxer webhook message that gets edited as people play
+  editedAt            DateTime            @default(now()) // last post or edit; a new message is posted after an hour without one
 
   createdAt           DateTime            @default(now())
 }

@@ -12,6 +12,8 @@ const PUBLIC_ORIGIN = PUBLIC_URL && new URL(PUBLIC_URL).origin;
 
 /** Guesses landing within this window collapse into one edit, keeping well under webhook rate limits. */
 const DEBOUNCE_MS = 5_000;
+/** If the day's message hasn't been touched in this long, post a new one rather than editing it. */
+const REPOST_AFTER_MS = 60 * 60 * 1000;
 
 export type ReportPlayer = {
   username: string;
@@ -84,9 +86,13 @@ async function sendReport(day: number) {
   const headers = { "Content-Type": "application/json" };
 
   const existing = await prisma.dailyReport.findUnique({ where: { day } });
-  if (existing) {
+  // After a quiet spell the old message has likely scrolled away, so start a fresh one instead.
+  if (existing && Date.now() - existing.editedAt.getTime() < REPOST_AFTER_MS) {
     const res = await fetch(`${WEBHOOK_URL}/messages/${existing.messageId}`, { method: "PATCH", headers, body });
-    if (res.ok) return;
+    if (res.ok) {
+      await prisma.dailyReport.update({ where: { day }, data: { editedAt: new Date() } });
+      return;
+    }
     // Someone deleted the message; fall through and post a new one.
     if (res.status !== 404) throw new Error(`Webhook edit failed: ${res.status} ${await res.text()}`);
   }
@@ -98,6 +104,6 @@ async function sendReport(day: number) {
   await prisma.dailyReport.upsert({
     where: { day },
     create: { day, messageId: id },
-    update: { messageId: id },
+    update: { messageId: id, editedAt: new Date() },
   });
 }

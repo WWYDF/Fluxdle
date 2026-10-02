@@ -24,6 +24,8 @@ const PADDING = 24;
 // Always this many columns wide, so the image keeps the same width however many have played.
 const COLUMNS = 6;
 const WIDTH = PADDING * 2 + COLUMNS * CARD_W + (COLUMNS - 1) * GAP * 2;
+// 16:9 at minimum (two rows fit); grows taller past that rather than squashing.
+const MIN_HEIGHT = Math.round((WIDTH * 9) / 16);
 const AVATAR = 24;
 
 /**
@@ -61,6 +63,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ day: st
           display: "flex",
           flexWrap: "wrap",
           justifyContent: "center",
+          alignContent: "center",
           gap: GAP * 2,
           padding: PADDING,
           width: "100%",
@@ -80,7 +83,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ day: st
     ),
     {
       width: WIDTH,
-      height: PADDING * 2 + rows * CARD_H + (rows - 1) * GAP * 2,
+      height: Math.max(MIN_HEIGHT, PADDING * 2 + rows * CARD_H + (rows - 1) * GAP * 2),
       headers: { "Cache-Control": "no-store" },
     },
   );
