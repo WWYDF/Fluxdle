@@ -1,0 +1,31 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "./client"
+}
+
+datasource db {
+  provider = "postgres"
+}
+
+model Completions {
+  user                User                @relation(fields: [userId], references: [fluxerId], onDelete: Cascade)
+  userId              String              // Fluxer UID
+  day                 Int
+  word                String
+  guesses             String[]
+  won                 Boolean
+
+  @@id([userId, day])
+}
+
+model User {
+  fluxerId            String              @id @unique
+  username            String              @unique
+  avatarUrl           String?
+  wordles             Completions[]
+}
