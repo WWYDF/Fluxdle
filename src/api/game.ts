@@ -24,7 +24,7 @@ export const gameRoutes = {
       if (!cached) throw new HttpError(400, `No cached word for day ${day}`);
 
       const solution = cached.solution.toLowerCase();
-      if (guess !== solution && validGuess(guess)) throw new HttpError(400, `${guess} not in word list`);
+      if (guess !== solution && !validGuess(guess)) throw new HttpError(400, `${guess} not in word list`);
 
       const existing = await prisma.completions.findUnique({
         where: { userId_day: { userId: session.userId, day: day } }
