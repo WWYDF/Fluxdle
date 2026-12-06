@@ -1,7 +1,7 @@
 "use client";
 
+import type { Toast } from "@/core/hooks/useWordle";
 import { AnimatePresence, motion } from "framer-motion";
-import { Toast } from "@/hooks/useWordle";
 
 export function Toasts({ toasts }: { toasts: Toast[] }) {
   return (

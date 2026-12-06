@@ -1,4 +1,4 @@
-import { createSession } from "@/core/auth";
+import { createSession, destroySession, getSession } from "@/core/auth";
 import { appLogger } from "@/core/plugins/logger";
 import { parseBody } from "@/core/plugins/parser";
 import { prisma } from "@/core/plugins/prisma";
@@ -107,6 +107,25 @@ export const authRoutes = {
       await createSession(req, user.id);
 
       return redirect("/");
+    }
+  },
+  
+  // Logout (delete cookie)
+  "/api/auth/logout": {
+    async POST(req: BunRequest<"/api/auth/logout">) {
+      await destroySession(req);
+      return new Response(null, { status: 204 });
+    }
+  },
+  
+  // Get own user info
+  "/api/auth/me": {
+    async GET(req: BunRequest<"/api/auth/me">) {
+      const session = await getSession(req);
+      if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+      const { fluxerId, username, descriminator, avatarUrl } = session.user;
+      return Response.json({ id: fluxerId, username, descriminator, avatarUrl });
     }
   },
 }
