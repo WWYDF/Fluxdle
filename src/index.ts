@@ -5,6 +5,7 @@ import { appLogger } from "./core/plugins/logger";
 import { authRoutes } from "./api/auth";
 import { gameRoutes } from "./api/game";
 import { HttpError } from "./core/functions/utilities";
+import { ensureTodayAndTmrw } from "./core/functions/nytimes";
 
 const logger = appLogger('Server');
 
@@ -38,6 +39,8 @@ async function main() {
 
   await cronPlugin(); // start cronjob plugin
 
+  // Make sure today and tomorrow's wordle exists
+  await ensureTodayAndTmrw();
 
   logger.info(`Server running at ${server.url}`);
 }

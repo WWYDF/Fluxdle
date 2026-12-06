@@ -1,6 +1,6 @@
 import { appLogger } from "../plugins/logger";
 import { prisma } from "../plugins/prisma";
-import { HttpError, todayInTz } from "@/core/functions/utilities";
+import { HttpError, todayInTz, tomorrowInTz } from "@/core/functions/utilities";
 
 const logger = appLogger('NYTimes');
 
@@ -12,11 +12,9 @@ export type Wordle = {
   editor: string,
 }
 
-export async function refreshWordle() {
+export async function refreshWordle(date: string) {
   try {
-    const today = todayInTz();
-
-    const res = await fetch(`https://www.nytimes.com/svc/wordle/v2/${today}.json`, {
+    const res = await fetch(`https://www.nytimes.com/svc/wordle/v2/${date}.json`, {
       method: 'GET',
       headers: { "User-Agent": "Wordle-Fluxer" }
     });
@@ -37,12 +35,21 @@ export async function refreshWordle() {
       update: word,
     });
 
-    logger.success(`Successfully refreshed Wordle for ${today}`);
+    logger.success(`Successfully refreshed Wordle for ${date}`);
     return;
   } catch (e) {
     logger.error("Failed to reach NYTimes or add to the Database:", e);
     return;
   }
+}
+
+/** In order to be compatible with timezones, we cache today and tomrrow */
+export async function ensureTodayAndTmrw() {
+  const today = todayInTz();
+  const tomorrow = tomorrowInTz();
+
+  await refreshWordle(today);
+  await refreshWordle(tomorrow);
 }
 
 /** Passes TZ from the Browser to get the USER's current wordle (just like how NYT works) - **CALL FROM API, NOT CSR** */

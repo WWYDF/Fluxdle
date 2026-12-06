@@ -19,3 +19,9 @@ export function todayInTz(timeZone?: string) {
   );
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
+
+export function tomorrowInTz(timeZone?: string) {
+  const date = new Date(`${todayInTz(timeZone)}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}

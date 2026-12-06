@@ -9,8 +9,9 @@ type LoginModalProps = {
 };
 
 export function LoginModal({ open }: LoginModalProps) {
+  const name = process.env.BUN_PUBLIC_SITE_NAME ?? "Fluxle";
   return (
-    <Modal open={open} onClose={() => {}} dismissible={false} title="Welcome to Flurdle">
+    <Modal open={open} onClose={() => {}} dismissible={false} title={`Welcome to ${name}`}>
       <div className="flex flex-col gap-3">
         <p className="text-sm">Sign in to save your stats and streaks.</p>
         {/* A plain link, not fetch: the login route redirects off-site to Fluxer's consent page. */}

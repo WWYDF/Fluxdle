@@ -31,7 +31,8 @@ export const authRoutes = {
         maxAge: 600, // expires after 10 mins
       });
 
-      const url = new URL("/v1/oauth2/authorize", API);
+      // The consent page is a web route: the leading slash intentionally drops API's /api path (and there's no /v1).
+      const url = new URL("/oauth2/authorize", API);
       url.search = new URLSearchParams({
         response_type: "code",
         client_id: CLIENT_ID,
@@ -63,7 +64,8 @@ export const authRoutes = {
       }
 
       // 1. Exchange the code for an access token (form not JSON)
-      const tokenRes = await fetch(new URL("/v1/oauth2/token", API), {
+      // Not new URL("/v1/...", API): a leading slash would drop API's /api path.
+      const tokenRes = await fetch(`${API}/v1/oauth2/token`, {
         method: "POST",
         body: new URLSearchParams({
           grant_type: "authorization_code",
@@ -83,7 +85,7 @@ export const authRoutes = {
       const { access_token } = (await tokenRes.json() as { access_token: string });
 
       // 2. Find out who just logged in
-      const userRes = await fetch(new URL("/v1/oauth2/userinfo", API), {
+      const userRes = await fetch(`${API}/v1/oauth2/userinfo`, {
         headers: { Authorization: `Bearer ${access_token}` }
       });
 
