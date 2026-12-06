@@ -2,6 +2,9 @@ import { serve } from "bun";
 import index from "./index.html";
 import { cronPlugin } from "./core/plugins/cron";
 import { appLogger } from "./core/plugins/logger";
+import { authRoutes } from "./api/auth";
+import { gameRoutes } from "./api/game";
+import { HttpError } from "./core/functions/utilities";
 
 const logger = appLogger('Server');
 
@@ -12,7 +15,16 @@ async function main() {
     routes: {
       // Serve index.html for all unmatched routes.
       "/*": index,
+      ...authRoutes,
+      ...gameRoutes
+    },
 
+    error(err) {
+      if (err instanceof HttpError) {
+        return Response.json({ error: err.message }, { status: err.status });
+      }
+      logger.error("Unhandled error", err);
+      return Response.json({ error: "Internal Server Error" }, { status: 500 });
     },
 
     development: process.env.NODE_ENV !== "production" && {

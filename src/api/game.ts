@@ -52,7 +52,7 @@ export const gameRoutes = {
       if (!finished) {
         await saveGuess;
         // void broadcast();
-        return { stats: null, global: null }
+        return Response.json({ userStats: null, globalStats: null });
       }
 
       const [user, yesterday] = await Promise.all([
@@ -82,13 +82,11 @@ export const gameRoutes = {
         getGlobalStats(),
       ]);
       
-      return { userStats, globalStats }
+      return Response.json({ userStats, globalStats });
     }
   },
 
   "/api/game": {
-
-    
     async GET(req: BunRequest<"/api/game">) {
       const tz = new URL(req.url).searchParams.get("tz") ?? undefined;
       const wordle = await getTodaysWordle(tz);
