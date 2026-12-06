@@ -9,7 +9,7 @@ type LoginModalProps = {
 };
 
 export function LoginModal({ open }: LoginModalProps) {
-  const name = process.env.BUN_PUBLIC_SITE_NAME ?? "Fluxle";
+  const name = process.env.BUN_PUBLIC_SITE_NAME ?? "Flordle";
   return (
     <Modal open={open} onClose={() => {}} dismissible={false} title={`Welcome to ${name}`}>
       <div className="flex flex-col gap-3">

@@ -48,8 +48,11 @@ export async function ensureTodayAndTmrw() {
   const today = todayInTz();
   const tomorrow = tomorrowInTz();
 
-  await refreshWordle(today);
-  await refreshWordle(tomorrow);
+  const dbToday = await prisma.cachedWords.findFirst({ where: { print_date: today } });
+  const dbTmrw = await prisma.cachedWords.findFirst({ where: { print_date: tomorrow } });
+
+  if (!dbToday) await refreshWordle(today);
+  if (!dbTmrw) await refreshWordle(tomorrow);
 }
 
 /** Passes TZ from the Browser to get the USER's current wordle (just like how NYT works) - **CALL FROM API, NOT CSR** */

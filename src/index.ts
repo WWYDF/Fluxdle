@@ -9,7 +9,6 @@ import { ensureTodayAndTmrw } from "./core/functions/nytimes";
 
 const logger = appLogger('Server');
 
-
 async function main() {
   const server = serve({
     port: 12626,
