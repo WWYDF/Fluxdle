@@ -4,7 +4,7 @@ import { HttpError } from "@/core/functions/utilities";
 
 const logger = appLogger('NYTimes');
 
-type Wordle = {
+export type Wordle = {
   id: number,
   solution: string, // the word
   print_date: string, // "YYYY-MM-DD"
@@ -30,7 +30,7 @@ export async function refreshWordle() {
       method: 'GET',
       headers: { "User-Agent": "Wordle-Fluxer" }
     });
-    if (!res.ok) throw new HttpError(res.status, { error: res.statusText, hint: "Failed to reach NYTimes" });
+    if (!res.ok) throw new HttpError(res.status, "Failed to reach NYTimes");
 
     const data: Wordle = await res.json();
     const word = {

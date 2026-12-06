@@ -11,7 +11,7 @@ export async function cronPlugin() {
     logger.info("Refreshing word & global stats...");
 
     await refreshWordle();
-    await rolloverGlobalStats();
+    // await rolloverGlobalStats();
   });
 
   // Only enables the rest in production.

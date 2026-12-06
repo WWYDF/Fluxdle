@@ -3,8 +3,9 @@
 export class HttpError extends Error {
   constructor(
     public status: number,
-    public body: { error: string, hint?: string, [key: string]: unknown },
+    message: string,
   ) {
-    super(body.error);
+    super(message);
+    this.name = "HttpError";
   }
 }

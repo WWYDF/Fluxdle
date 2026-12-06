@@ -1,0 +1,10 @@
+// Not an API route itself! Just a place to store valibot schemas for actual routes.
+
+import { WORD_LENGTH } from "@/core/wordle";
+import * as v from "valibot";
+
+export const CastGuessSchema = v.object({
+  day: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  index: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  guess: v.pipe(v.string(), v.trim(), v.minLength(1, "A guess is required"), v.maxLength(WORD_LENGTH)),
+})
