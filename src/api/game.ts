@@ -5,16 +5,16 @@ import { getSession } from "@/core/auth";
 import { prisma } from "@/core/plugins/prisma";
 import { HttpError } from "@/core/functions/utilities";
 import { validGuess } from "@/core/wordlist";
-import { MAX_GUESSES } from "@/core/wordle";
+import { getTodaysWordle, MAX_GUESSES } from "@/core/wordle";
 import { getGlobalStats, getUserStats, incrementGamesPlayed, refreshWinRate } from "@/core/functions/stats";
 
 
-export const guessRoutes = {
-  "/api/guess": {
+export const gameRoutes = {
+  "/api/game/guess": {
 
     // Record Guess
     // Index is how many guesses the client had before this one (mismatch means guess desync -> reject)
-    async POST(req: BunRequest<"/api/guess">) {
+    async POST(req: BunRequest<"/api/game/guess">) {
       const session = await getSession(req);
       if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -82,6 +82,27 @@ export const guessRoutes = {
       ]);
       
       return { userStats, globalStats }
+    }
+  },
+
+  "/api/game": {
+
+    
+    async GET(req: BunRequest<"/api/game">) {
+      const tz = new URL(req.url).searchParams.get("tz") ?? undefined;
+      const wordle = await getTodaysWordle(tz);
+      if (!wordle) return Response.json({ error: "A Wordle for that day has not been not cached yet" });
+
+      const session = await getSession(req);
+      const globalStats = await getGlobalStats();
+      if (!session) return Response.json({ wordle, signedIn: false, completion: null, stats: null, globalStats });
+
+      const userStats = await getUserStats(session.userId, wordle.days_since_launch);
+      const completion = await prisma.completions.findUnique({
+        where: { userId_day: { userId: session.userId, day: wordle.days_since_launch } }
+      });
+
+      return Response.json({ wordle, signedIn: true, completion, stats: userStats, globalStats })
     }
   }
 }

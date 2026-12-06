@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { recordGuess } from "@/core/actions";
 import {
   getKeyStates,
   MAX_GUESSES,
@@ -10,7 +9,7 @@ import {
   WORD_LENGTH,
   type GameStatus,
 } from "@/core/wordle";
-import type { GlobalStats } from "../functions/stats";
+import type { Completion, GlobalStats, Stats } from "../functions/stats";
 import type { Wordle } from "../functions/nytimes";
 import { validGuess } from "../wordlist";
 

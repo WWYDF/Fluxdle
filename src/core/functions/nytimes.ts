@@ -1,6 +1,6 @@
 import { appLogger } from "../plugins/logger";
 import { prisma } from "../plugins/prisma";
-import { HttpError } from "@/core/functions/utilities";
+import { HttpError, todayInTz } from "@/core/functions/utilities";
 
 const logger = appLogger('NYTimes');
 
@@ -10,16 +10,6 @@ export type Wordle = {
   print_date: string, // "YYYY-MM-DD"
   days_since_launch: number,
   editor: string,
-}
-
-/** Today's date in the configured time zone, as YYYY-MM-DD (the format NYT's endpoint expects). */
-function todayInTz(timeZone = process.env.TZ ?? "America/New_York") {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
-      .formatToParts(new Date())
-      .map((p) => [p.type, p.value]),
-  );
-  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 export async function refreshWordle() {
