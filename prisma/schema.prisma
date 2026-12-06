@@ -31,15 +31,30 @@ model Completions {
 
 model User {
   fluxerId            String              @id @unique
-  username            String              @unique
+  username            String
+  descriminator       String
   avatarUrl           String?
-  wordles             Completions[]
+  sessions            Session[]
 
+  wordles             Completions[]
   currentStreak       Int                 @default(0)
   bestStreak          Int                 @default(0)
 
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @default(now()) @updatedAt
+
+  @@unique([username, descriminator])
+}
+
+model Session {
+  hash                String              @id
+  userId              String
+  user                User                @relation(fields: [userId], references: [fluxerId], onDelete: Cascade)
+
+  expiresAt           DateTime
+  createdAt           DateTime            @default(now())
+
+  @@index([userId])
 }
 
 model CachedWords {
@@ -73,7 +88,7 @@ model GlobalStats {
 
 model Server {
   id                  Int                 @id // Fluxer ServerID
-  addedById           Int                 // UserID who added the bot
+  addedById           String              // UserID who added the bot
 
   completions         Completions[]
   stats               ServerStats[]

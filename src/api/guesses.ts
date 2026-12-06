@@ -11,6 +11,7 @@ export const guessRoutes = {
       const body = await parseBody(req, CastGuessSchema);
 
       // recordGuess of src/core/actions.ts
+      // TDL: Figure out auth and cookies so we can get the userId from the request
     }
   }
 }
