@@ -21,6 +21,8 @@ model Completions {
   guesses             String[]
   finished            Boolean             @default(false)
   won                 Boolean?
+  serverId            Int?
+  server              Server?             @relation(fields: [serverId], references: [id])
 
   createdAt           DateTime            @default(now())
 
@@ -58,8 +60,31 @@ model DailyReport {
   createdAt           DateTime            @default(now())
 }
 
+// Literally all server's stats combined
 model GlobalStats {
   id                  Int                 @id @default(1)
+  streak              Int                 @default(0)
+  bestStreak          Int                 @default(0)
+  lastPlayed          DateTime            @default(now())
+  daysPlayed          Int                 @default(0)
+  gamesPlayed         Int                 @default(0)
+  winRate             Int                 @default(0)
+}
+
+model Server {
+  id                  Int                 @id // Fluxer ServerID
+  addedById           Int                 // UserID who added the bot
+
+  completions         Completions[]
+  stats               ServerStats[]
+
+  lastPlayed          DateTime            @default(now())
+  createdAt           DateTime            @default(now())
+}
+
+model ServerStats {
+  serverId            Int                 @id
+  server              Server              @relation(fields: [serverId], references: [id], onDelete: Cascade)
   streak              Int                 @default(0)
   bestStreak          Int                 @default(0)
   lastPlayed          DateTime            @default(now())
