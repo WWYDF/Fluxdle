@@ -1,36 +1,31 @@
 {
-  "name": "wordle",
+  "name": "bun-react-template",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "next dev -p 3333",
-    "build": "next build",
-    "start": "next start",
-    "regen": "pnpm prisma db push && pnpm prisma generate"
+    "dev": "bun --hot src/index.ts",
+    "start": "NODE_ENV=production bun src/index.ts",
+    "build": "bun run build.ts",
+    "typecheck": "bun check"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
-    "@prisma/adapter-pg": "^7.10.0",
-    "@prisma/client": "7",
+    "@prisma/client": "^7.10.1",
     "bcryptjs": "^3.0.3",
-    "date-fns": "^4.4.0",
-    "dotenv": "^18.0.5",
-    "framer-motion": "^14.0.0",
-    "jose": "^6.2.12",
-    "next": "16.3.8",
-    "prisma": "7.10.0",
-    "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "bun-plugin-tailwind": "^0.1.2",
+    "framer-motion": "^15.0.1",
+    "prisma": "^8.0.0-rc.40",
+    "react": "^19",
+    "react-dom": "^19",
+    "tailwindcss": "^4.1.11"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
-    "@types/better-sqlite3": "^9.6.0",
-    "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "babel-plugin-react-compiler": "1.0.0",
-    "tailwindcss": "^4",
-    "typescript": "^5"
+    "@types/bun": "latest"
   },
-  "packageManager": "pnpm@10.29.3"
+  "peerDependencies": {
+    "typescript": "^7"
+  }
 }
