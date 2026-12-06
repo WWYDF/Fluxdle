@@ -1,6 +1,6 @@
-import { appLogger } from "./plugins/logger";
-import { prisma } from "./plugins/prisma";
-import { HttpError } from "./utilities";
+import { appLogger } from "../plugins/logger";
+import { prisma } from "../plugins/prisma";
+import { HttpError } from "@/core/functions/utilities";
 
 const logger = appLogger('NYTimes');
 

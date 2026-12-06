@@ -1,4 +1,4 @@
-import { prisma } from "./plugins/prisma";
+import { prisma } from "../plugins/prisma";
 
 export type Stats = {
   played: number,

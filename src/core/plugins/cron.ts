@@ -1,6 +1,6 @@
 import cron from 'node-cron';
 import { appLogger } from './logger';
-import { refreshWordle } from '../nytimes';
+import { refreshWordle } from '../functions/nytimes';
 
 const logger = appLogger('Cron');
 
