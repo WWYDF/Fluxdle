@@ -6,6 +6,7 @@ import { authRoutes } from "./api/auth";
 import { gameRoutes } from "./api/game";
 import { HttpError } from "./core/functions/utilities";
 import { ensureTodayAndTmrw } from "./core/functions/nytimes";
+import { fluxerBot } from "./core/bot/bot";
 
 const logger = appLogger('Server');
 
@@ -15,6 +16,7 @@ async function main() {
     !Bun.env.FLUXER_CLIENT_ID ||
     !Bun.env.FLUXER_CLIENT_SECRET ||
     !Bun.env.FLUXER_REDIRECT_URI ||
+    !Bun.env.FLUXER_BOT_TOKEN ||
     !Bun.env.FLUXER_MEDIA_URL ||
     !Bun.env.DATABASE_URL
   ) {
@@ -54,6 +56,9 @@ async function main() {
   await ensureTodayAndTmrw();
 
   logger.info(`Server running at ${server.url}`);
+
+  // Start Fluxer Bot
+  await fluxerBot();
 }
 
 main();
