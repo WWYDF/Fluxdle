@@ -10,6 +10,18 @@ import { ensureTodayAndTmrw } from "./core/functions/nytimes";
 const logger = appLogger('Server');
 
 async function main() {
+  if (
+    !Bun.env.FLUXER_API_URL ||
+    !Bun.env.FLUXER_CLIENT_ID ||
+    !Bun.env.FLUXER_CLIENT_SECRET ||
+    !Bun.env.FLUXER_REDIRECT_URI ||
+    !Bun.env.FLUXER_MEDIA_URL ||
+    !Bun.env.DATABASE_URL
+  ) {
+    logger.error(`Some required environment variables are not setup! Please review .env or .env.example!`);
+    process.exit(0);
+  }
+
   const server = serve({
     port: 12626,
     routes: {

@@ -16,6 +16,7 @@
     "bun-plugin-tailwind": "^0.1.2",
     "chalk": "4",
     "date-fns": "^4.4.0",
+    "fluxer.ts": "^0.4.0",
     "framer-motion": "^15.0.1",
     "node-cron": "^4.6.0",
     "prisma": "6",
