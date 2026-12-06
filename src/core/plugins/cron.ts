@@ -1,14 +1,18 @@
 import cron from 'node-cron';
 import { appLogger } from './logger';
+import { refreshWordle } from '../nytimes';
 
 const logger = appLogger('Cron');
 
 export async function cronPlugin() {
 
-  // [Job] Every 7 days at 4:00 am
-  // cron.schedule('0 4 */7 * *', async () => {
-  //   await function();
-  // });
+  // [Rollover] Every day at midnight
+  cron.schedule('0 0 * * *', async () => {
+    logger.info("Refreshing word & global stats...");
+
+    await refreshWordle();
+    await rolloverGlobalStats();
+  });
 
   // Only enables the rest in production.
   if (Bun.env.MODE === 'PRODUCTION') {
