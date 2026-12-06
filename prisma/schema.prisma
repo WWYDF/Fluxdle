@@ -21,7 +21,7 @@ model Completions {
   guesses             String[]
   finished            Boolean             @default(false)
   won                 Boolean?
-  serverId            Int?
+  serverId            String?
   server              Server?             @relation(fields: [serverId], references: [id])
 
   createdAt           DateTime            @default(now())
@@ -35,6 +35,8 @@ model User {
   descriminator       String
   avatarUrl           String?
   sessions            Session[]
+  serverId            String?
+  server              Server?             @relation(fields: [serverId], references: [id])
 
   wordles             Completions[]
   currentStreak       Int                 @default(0)
@@ -87,9 +89,10 @@ model GlobalStats {
 }
 
 model Server {
-  id                  Int                 @id // Fluxer ServerID
+  id                  String              @id // Fluxer ServerID
   addedById           String              // UserID who added the bot
 
+  members             User[]
   completions         Completions[]
   stats               ServerStats[]
 
@@ -98,7 +101,7 @@ model Server {
 }
 
 model ServerStats {
-  serverId            Int                 @id
+  serverId            String              @id
   server              Server              @relation(fields: [serverId], references: [id], onDelete: Cascade)
   streak              Int                 @default(0)
   bestStreak          Int                 @default(0)

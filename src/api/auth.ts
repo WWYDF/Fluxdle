@@ -22,8 +22,12 @@ export const authRoutes = {
       const state = randomString();
       const verifier = randomString();
 
+      // Optional server to link on login. Restricted so it can't contain the cookie's "." separator.
+      const requested = new URL(req.url).searchParams.get("serverId") ?? "";
+      const serverId = /^[\w-]{1,64}$/.test(requested) ? requested : "";
+
       // Read and deleted again in /api/auth/callback
-      req.cookies.set("oauth", `${state}.${verifier}`, {
+      req.cookies.set("oauth", `${state}.${verifier}.${serverId}`, {
         httpOnly: true,
         secure: Bun.env.NODE_ENV === "production",
         sameSite: "lax",
@@ -55,12 +59,19 @@ export const authRoutes = {
       const state = params.get("state");
 
       // Read the cookie set from /login, then delete it
-      const [expectedState, verifier] = (req.cookies.get("oauth") ?? "").split(".");
+      const [expectedState, verifier, serverId] = (req.cookies.get("oauth") ?? "").split(".");
       req.cookies.delete({ name: "oauth", path: "/api/auth" });
+
+      // Back to the game, keeping ?serverId= so a retry still links the server.
+      const home = (query = "") => {
+        const search = new URLSearchParams(query);
+        if (serverId) search.set("serverId", serverId);
+        return search.size ? `/?${search}` : "/";
+      };
 
       // ?error = user hit "cancel" (missing or mismatched state = expired or forged)
       if (params.has("error") || !code || !verifier || !state || state !== expectedState) {
-        return redirect("/?login=failed");
+        return redirect(home("login=failed"));
       }
 
       // 1. Exchange the code for an access token (form not JSON)
@@ -79,7 +90,7 @@ export const authRoutes = {
 
       if (!tokenRes.ok) {
         logger.error("Callback Token exchange failed.", tokenRes.status, await tokenRes.text());
-        return redirect("/?login=failed");
+        return redirect(home("login=failed"));
       }
 
       const { access_token } = (await tokenRes.json() as { access_token: string });
@@ -91,7 +102,7 @@ export const authRoutes = {
 
       if (!userRes.ok) {
         logger.error("Callback Userinfo failed", userRes.status, await userRes.text());
-        return redirect("/?login=failed")
+        return redirect(home("login=failed"));
       }
 
       const user = (await userRes.json()) as { id: string, username: string, discriminator: string, avatar: string | null };
@@ -99,16 +110,20 @@ export const authRoutes = {
         ? `${MEDIA}/avatars/${user.id}/${user.avatar}.${user.avatar.startsWith("a_") ? "gif" : "webp"}`
         : null;
       
+      // Only link servers the bot knows about: User.serverId is a foreign key, so an unknown id would fail the upsert.
+      const server = serverId ? await prisma.server.findUnique({ where: { id: serverId }, select: { id: true } }) : null;
+      const link = server ? { serverId: server.id } : {};
+
       // 3. Create or refresh the local user, then start a new session
       await prisma.user.upsert({
         where: { fluxerId: user.id },
-        create: { fluxerId: user.id, username: user.username, descriminator: user.discriminator, avatarUrl },
-        update: { username: user.username, descriminator: user.discriminator, avatarUrl },
+        create: { fluxerId: user.id, username: user.username, descriminator: user.discriminator, avatarUrl, ...link },
+        update: { username: user.username, descriminator: user.discriminator, avatarUrl, ...link },
       });
 
       await createSession(req, user.id);
 
-      return redirect("/");
+      return redirect(home());
     }
   },
   
