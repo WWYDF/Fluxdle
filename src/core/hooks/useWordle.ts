@@ -15,10 +15,19 @@ import { validGuess } from "../wordlist";
 
 export type Toast = { id: number; message: string };
 
+const EMPTY_STATS: Stats = {
+  played: 0,
+  wins: 0,
+  currentStreak: 0,
+  maxStreak: 0,
+  distribution: Array(MAX_GUESSES).fill(0),
+};
+
 type Options = {
   /** Today's game from the database, finished or not, if there is one. */
   completion: Completion | null;
-  initialStats: Stats;
+  /** Null when signed out; treated as a player with no games. */
+  initialStats: Stats | null;
   initialGlobalStats: GlobalStats;
   /** Called once the final row has finished revealing (and bouncing, on a win). */
   onComplete?: () => void;
@@ -38,9 +47,9 @@ export function useWordle(
   const [status, setStatus] = useState<GameStatus>(
     completion?.finished ? (completion.won ? "won" : "lost") : "playing",
   );
-  const [stats, setStats] = useState<Stats>(initialStats);
+  const [stats, setStats] = useState<Stats>(initialStats ?? EMPTY_STATS);
   const [globalStats, setGlobalStats] = useState<GlobalStats>(initialGlobalStats);
-  const isNewPlayer = !completion && initialStats.played === 0;
+  const isNewPlayer = !completion && (initialStats?.played ?? 0) === 0;
 
   const [revealing, setRevealing] = useState(false);
   const [shakeKey, setShakeKey] = useState(0);
@@ -100,9 +109,18 @@ export function useWordle(
     setRevealing(true);
     // Saves while the row flips, so final stats are usually ready by the time the modal opens.
     saveQueue.current = saveQueue.current
-      .then(() => recordGuess(day, guesses.length, current))
-      .then(({ stats, global }) => {
-        if (stats) setStats(stats);
+      .then(async () => {
+        const res = await fetch("/api/game/guess", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ day, index: guesses.length, guess: current }),
+        });
+        if (!res.ok) throw new Error(`Saving guess failed: ${res.status}`);
+        // Both are only sent once the game is finished.
+        return (await res.json()) as { userStats?: Stats | null; globalStats?: GlobalStats | null };
+      })
+      .then(({ userStats, globalStats: global }) => {
+        if (userStats) setStats(userStats);
         if (global) setGlobalStats(global);
       })
       .catch(() => showToast("Couldn't save your guess. Try refreshing.", 3000));
@@ -113,7 +131,7 @@ export function useWordle(
 
       if (nextStatus === "won") {
         setBounceRow(nextGuesses.length - 1);
-        showToast(WIN_MESSAGES[nextGuesses.length - 1], 2000);
+        showToast(WIN_MESSAGES[nextGuesses.length - 1] ?? "Solved!", 2000);
         setTimeout(() => onComplete?.(), 2000);
       } else if (nextStatus === "lost") {
         showToast(solution.toUpperCase(), null);

@@ -16,8 +16,10 @@ export async function cronPlugin() {
 
   // Only enables the rest in production.
   if (Bun.env.MODE === 'PRODUCTION') {
-
   }
 
-  logger.info('[+] Cronjobs Initialized!');
+  // Pre-fill
+  // await refreshWordle();
+
+  logger.info('Cronjobs Initialized!');
 }

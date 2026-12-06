@@ -1,6 +1,3 @@
-import { todayInTz } from "./functions/utilities";
-import { prisma } from "./plugins/prisma";
-
 export const WORD_LENGTH = 5;
 export const MAX_GUESSES = 6;
 
@@ -88,12 +85,4 @@ export function getShareText(
     .join("\n");
 
   return `Wordle ${puzzleNumber.toLocaleString()} ${score}/${MAX_GUESSES}\n\n${grid}`;
-}
-
-/** Passes TZ from the Browser to get the USER's current wordle (just like how NYT works) - **CALL FROM API, NOT CSR** */
-export async function getTodaysWordle(timezone?: string) {
-  const today = todayInTz(timezone);
-
-  const wordle = await prisma.cachedWords.findFirst({ where: { print_date: today } });
-  return wordle;
 }

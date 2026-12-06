@@ -27,7 +27,7 @@ async function main() {
   await cronPlugin(); // start cronjob plugin
 
 
-  logger.info(`[+] Server running at ${server.url}`);
+  logger.info(`Server running at ${server.url}`);
 }
 
 main();

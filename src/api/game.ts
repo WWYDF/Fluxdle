@@ -5,7 +5,8 @@ import { getSession } from "@/core/auth";
 import { prisma } from "@/core/plugins/prisma";
 import { HttpError } from "@/core/functions/utilities";
 import { validGuess } from "@/core/wordlist";
-import { getTodaysWordle, MAX_GUESSES } from "@/core/wordle";
+import { MAX_GUESSES } from "@/core/wordle";
+import { getTodaysWordle } from "@/core/functions/nytimes";
 import { getGlobalStats, getUserStats, incrementGamesPlayed, refreshWinRate } from "@/core/functions/stats";
 
 

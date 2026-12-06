@@ -30,9 +30,11 @@ export async function refreshWordle() {
       editor: data.editor,
     };
 
-    // If already exists, just throw
-    await prisma.cachedWords.create({
-      data: { id: data.id, ...word }
+    // If already exists, just "update"
+    await prisma.cachedWords.upsert({
+      where: { id: data.id },
+      create: { id: data.id, ...word },
+      update: word,
     });
 
     logger.success(`Successfully refreshed Wordle for ${today}`);
@@ -41,4 +43,12 @@ export async function refreshWordle() {
     logger.error("Failed to reach NYTimes or add to the Database:", e);
     return;
   }
+}
+
+/** Passes TZ from the Browser to get the USER's current wordle (just like how NYT works) - **CALL FROM API, NOT CSR** */
+export async function getTodaysWordle(timezone?: string) {
+  const today = todayInTz(timezone);
+
+  const wordle = await prisma.cachedWords.findFirst({ where: { print_date: today } });
+  return wordle;
 }
