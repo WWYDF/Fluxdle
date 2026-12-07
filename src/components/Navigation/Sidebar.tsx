@@ -1,5 +1,3 @@
-"use client";
-
 import { motion } from "framer-motion";
 import { Tooltip } from "../UI/Tooltip";
 import { SIDEBAR_ITEMS, type SidebarId } from "./sidebarItems";
@@ -11,7 +9,7 @@ type SidebarProps = {
 
 export function Sidebar({ active, onSelect }: SidebarProps) {
   return (
-    <nav aria-label="Sidebar" className="flex w-14 shrink-0 flex-col items-center gap-2 border-r border-border py-3">
+    <nav aria-label="Sidebar" className="flex w-14 shrink-0 flex-col items-center gap-2 py-3">
       {SIDEBAR_ITEMS.map(({ id, label, icon: Icon }) => {
         const isActive = active === id;
         return (

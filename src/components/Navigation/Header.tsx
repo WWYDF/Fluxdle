@@ -1,5 +1,3 @@
-"use client";
-
 import { ChartBarIcon, QuestionIcon, SignOutIcon } from "@phosphor-icons/react";
 import { IconButton } from "../UI/IconButton";
 
@@ -18,7 +16,7 @@ async function logout() {
 export function Header({ signedIn, onHelp, onStats }: HeaderProps) {
   const name = process.env.BUN_PUBLIC_SITE_NAME ?? "Flordle";
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
+    <header className="flex h-14 shrink-0 items-center justify-between px-4">
       <h1 className="font-serif text-3xl font-bold tracking-tight">{name}</h1>
       <nav className="flex items-center gap-1">
         <IconButton label="How to play" onClick={onHelp}>

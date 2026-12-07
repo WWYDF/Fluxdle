@@ -16,6 +16,7 @@ import { useMediaQuery } from "@/core/hooks/useMediaQuery";
 import type { SidebarId } from "@/components/Navigation/sidebarItems";
 import { Sidebar } from "@/components/Navigation/Sidebar";
 import { SidebarPanel } from "@/components/Navigation/SidebarPanel";
+import { AppShell } from "@/components/Navigation/AppShell";
 
 /** Shape of GET /api/game. The server reads the session cookie and fills in the user's parts. */
 export type GameData = {
@@ -112,26 +113,27 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats }
     }
   }
 
-    return (
-    <div className="flex h-dvh flex-col">
-      <Header signedIn={signedIn} onHelp={() => setModal("help")} onStats={() => setModal("stats")} />
-
-      <div className="flex min-h-0 flex-1">
-        <Sidebar active={panel} onSelect={togglePanel} />
-        <SidebarPanel open={panel} desktop={desktop} onClose={() => setPanel(null)} render={renderPanel} />
-
-        {/* Takes whatever width is left, so the game slides right when the desktop panel opens. */}
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <Board
-            guesses={game.guesses}
-            current={game.current}
-            solution={game.solution}
-            shakeKey={game.shakeKey}
-            bounceRow={game.bounceRow}
-          />
-          <Keyboard onKey={game.pressKey} keyStates={game.keyStates} />
-        </main>
-      </div>
+  return (
+    <>
+      <AppShell
+        signedIn={signedIn}
+        onHelp={() => setModal("help")}
+        onStats={() => setModal("stats")}
+        panel={panel}
+        onTogglePanel={togglePanel}
+        onClosePanel={() => setPanel(null)}
+        desktop={desktop}
+        renderPanel={renderPanel}
+      >
+        <Board
+          guesses={game.guesses}
+          current={game.current}
+          solution={game.solution}
+          shakeKey={game.shakeKey}
+          bounceRow={game.bounceRow}
+        />
+        <Keyboard onKey={game.pressKey} keyStates={game.keyStates} />
+      </AppShell>
 
       <Toasts toasts={game.toasts} />
 
@@ -146,7 +148,7 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats }
         guessCount={game.guesses.length}
         onShare={share}
       />
-    </div>
+    </>
   );
 }
 

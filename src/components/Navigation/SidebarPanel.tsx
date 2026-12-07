@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Modal } from "../Modals/Modal";
@@ -40,7 +38,7 @@ export function SidebarPanel({ open, desktop, onClose, render }: SidebarPanelPro
           animate={{ width }}
           exit={{ width: 0 }}
           transition={{ type: "spring", stiffness: 400, damping: 40 }}
-          className="shrink-0 overflow-hidden border-r border-border"
+          className="shrink-0 overflow-hidden"
         >
           {/* Fixed inner width so content doesn't reflow while the outer width animates. */}
           <div style={{ width }} className="flex h-full flex-col">
