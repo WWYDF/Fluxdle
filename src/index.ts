@@ -15,12 +15,14 @@ const logger = appLogger('Server');
 async function main() {
   if (
     !Bun.env.FLUXER_API_URL ||
-    !Bun.env.FLUXER_CLIENT_ID ||
+    !Bun.env.BUN_PUBLIC_FLUXER_CLIENT_ID ||
     !Bun.env.FLUXER_CLIENT_SECRET ||
     !Bun.env.FLUXER_REDIRECT_URI ||
     !Bun.env.FLUXER_BOT_TOKEN ||
     !Bun.env.FLUXER_MEDIA_URL ||
     !Bun.env.BUN_PUBLIC_SITE_URL ||
+    !Bun.env.BUN_PUBLIC_BOT_PERMS ||
+    !Bun.env.BUN_PUBLIC_FLUXER_UI_URL ||
     !Bun.env.DATABASE_URL
   ) {
     logger.error(`Some required environment variables are not setup! Please review .env or .env.example!`);

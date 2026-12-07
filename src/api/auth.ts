@@ -8,7 +8,7 @@ import { HttpError } from "@/core/functions/utilities";
 
 const logger = appLogger("Auth");
 const API = Bun.env.FLUXER_API_URL!;
-const CLIENT_ID = Bun.env.FLUXER_CLIENT_ID!;
+const CLIENT_ID = Bun.env.BUN_PUBLIC_FLUXER_CLIENT_ID!;
 const REDIRECT_URI = Bun.env.FLUXER_REDIRECT_URI!;
 const CLIENT_SECRET = Bun.env.FLUXER_CLIENT_SECRET!;
 const MEDIA = Bun.env.FLUXER_MEDIA_URL!;
