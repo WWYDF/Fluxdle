@@ -106,11 +106,11 @@ function update(room: Room, userId: string, changes: Partial<LivePlayer>) {
   for (const listener of room.listeners) listener(userId, next);
 }
 
-/** Everyone in the room who has started, except the asking player. */
+/** Everyone in the room except the asking player. Anyone in here has typed or guessed today, so they stay listed. */
 export async function getLivePlayers(serverId: string, day: number, exceptUserId: string): Promise<LivePlayer[]> {
   const room = await getRoom(serverId, day);
   return [...room.players]
-    .filter(([userId, p]) => userId !== exceptUserId && (p.rows.length > 0 || p.typing > 0))
+    .filter(([userId]) => userId !== exceptUserId)
     .map(([, p]) => p);
 }
 

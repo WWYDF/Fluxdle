@@ -33,7 +33,7 @@ export function useLivePlayers(enabled: boolean) {
     return () => source.close();
   }, [enabled]);
 
-  return players.filter((p) => p.rows.length > 0 || p.typing > 0);
+  return players;
 }
 
 /**
