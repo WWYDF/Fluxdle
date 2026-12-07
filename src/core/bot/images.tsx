@@ -35,15 +35,18 @@ function getSizes(tile: number) {
   const gap = Math.max(2, Math.round(tile / 5));
   const pad = Math.round(tile * 0.4);
   const avatar = Math.round(tile * 1.2);
-  const boardW = WORD_LENGTH * tile + (WORD_LENGTH - 1) * gap;
-  const boardH = MAX_GUESSES * tile + (MAX_GUESSES - 1) * gap;
+  const border = Math.max(1, Math.round(tile / 30));
+  // Squares draw their border outside `tile`, so each one really takes up this much room.
+  const cell = tile + border * 2;
+  const boardW = WORD_LENGTH * cell + (WORD_LENGTH - 1) * gap;
+  const boardH = MAX_GUESSES * cell + (MAX_GUESSES - 1) * gap;
   return {
     tile,
     gap,
     pad,
     avatar,
     font: Math.round(tile * 0.6),
-    border: Math.max(1, Math.round(tile / 30)),
+    border,
     cardW: boardW + pad * 2,
     cardH: pad * 3 + avatar + boardH,
   };
@@ -136,6 +139,8 @@ function Card({ player, avatar, sizes }: { player: ReportCardPlayer; avatar: str
         width: sizes.cardW,
         height: sizes.cardH,
         padding: pad,
+        // cardW / cardH already include the padding; without this satori adds it on top and the cards wrap.
+        boxSizing: "border-box",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: pad, marginBottom: pad, height: size }}>
