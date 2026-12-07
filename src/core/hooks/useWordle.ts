@@ -83,7 +83,7 @@ export function useWordle(
   function submitGuess() {
     if (!canType) return;
 
-    if (current.length < WORD_LENGTH) {
+    if (current.length < WORD_LENGTH || current.includes(" ")) {
       setShakeKey((k) => k + 1);
       showToast("Not enough letters");
       return;
@@ -143,11 +143,13 @@ export function useWordle(
   function pressKey(key: string) {
     if (key === "enter") submitGuess();
     else if (key === "backspace") removeLetter();
+    else if (key === " ") addLetter(" "); // visual padding only (cannot be submitted)
     else if (/^[a-z]$/i.test(key)) addLetter(key);
   }
 
   const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
     if (inputDisabled || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === " ") e.preventDefault(); // Space would otherwise scroll or "click"
     pressKey(e.key.toLowerCase());
   });
 

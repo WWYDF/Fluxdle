@@ -27,19 +27,24 @@ type TileProps = {
   index?: number;
   bounce?: boolean;
   size?: keyof typeof SIZE_CLASSES;
+  space?: boolean;
 };
 
 const isRevealed = (state: TileState) => state !== "empty" && state !== "tbd";
 
-export function Tile({ letter, state, index = 0, bounce = false, size = "board" }: TileProps) {
+export function Tile({ letter, state, index = 0, bounce = false, size = "board", space = false }: TileProps) {
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const prevState = useRef(state);
+  const prevSpace = useRef(space);
 
   useEffect(() => {
     const prev = prevState.current;
+    const wasSpace = prevSpace.current;
     prevState.current = state;
+    prevSpace.current = space;
 
-    if (prev === "empty" && state === "tbd") {
+    // Pop when something is typed into the tile: a letter, or a padding space.
+    if ((prev === "empty" && state === "tbd") || (!wasSpace && space)) {
       animate(scope.current, { scale: [1, 1.12, 1] }, { duration: 0.1 });
     } else if (!isRevealed(prev) && isRevealed(state)) {
       animate(
@@ -53,7 +58,7 @@ export function Tile({ letter, state, index = 0, bounce = false, size = "board" 
         },
       );
     }
-  }, [state, index, animate, scope]);
+  }, [state, space, index, animate, scope]);
 
   useEffect(() => {
     if (!bounce) return;
@@ -77,8 +82,10 @@ export function Tile({ letter, state, index = 0, bounce = false, size = "board" 
     <div
       ref={scope}
       style={{ transition }}
-      className={`flex select-none items-center justify-center font-bold uppercase leading-none ${SIZE_CLASSES[size]} ${STATE_CLASSES[state]}`}
-      aria-label={letter ? `${letter}, ${state === "tbd" ? "not submitted" : state}` : "empty"}
+      className={`flex select-none items-center justify-center font-bold uppercase leading-none ${SIZE_CLASSES[size]} ${STATE_CLASSES[state]} ${
+        space ? "border-dashed border-tile-tbd" : ""
+      }`}
+      aria-label={space ? "space" : letter ? `${letter}, ${state === "tbd" ? "not submitted" : state}` : "empty"}
     >
       {letter}
     </div>

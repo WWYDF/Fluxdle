@@ -32,6 +32,12 @@ export function Keyboard({ onKey, keyStates }: KeyboardProps) {
           <BackspaceIcon size={24} />
         </Key>
       </div>
+      {/* Padding only: lets you line letters up, but a guess with spaces can't be submitted. */}
+      <div className="flex gap-1.5">
+        <Key value=" " wide label="Space" onPress={onKey}>
+          Space (cannot be submitted)
+        </Key>
+      </div>
     </div>
   );
 }

@@ -29,15 +29,20 @@ export function Row({ letters, evaluation, shakeKey = 0, isActive = false, bounc
 
   return (
     <div ref={scope} className="grid grid-cols-5 gap-1.25">
-      {Array.from({ length: WORD_LENGTH }, (_, i) => (
-        <Tile
-          key={i}
-          index={i}
-          letter={letters[i]}
-          state={evaluation?.[i] ?? (letters[i] ? "tbd" : "empty")}
-          bounce={bounce}
-        />
-      ))}
+      {Array.from({ length: WORD_LENGTH }, (_, i) => {
+        // A padding space looks like an empty tile, so letters typed after it sit in the right column.
+        const letter = letters[i]?.trim() || undefined;
+        return (
+          <Tile
+            key={i}
+            index={i}
+            letter={letter}
+            state={evaluation?.[i] ?? (letter ? "tbd" : "empty")}
+            bounce={bounce}
+            space={letters[i] === " "}
+          />
+        );
+      })}
     </div>
   );
 }
