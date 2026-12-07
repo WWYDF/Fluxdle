@@ -3,12 +3,11 @@
 
 import { evaluateGuess, type LetterState } from "@/core/wordle";
 import { prisma } from "../plugins/prisma";
+import { appLogger } from "../plugins/logger";
+import { renderReportCard } from "../bot/images";
+import { fluxerBot } from "../bot/bot";
 
-const WEBHOOK_URL = process.env.FLUXER_WEBHOOK_URL?.replace(/\/+$/, "");
-// The embed image has to be fetchable by Fluxer, which rejects localhost URLs outright,
-// so in dev this needs to be a tunnel. Defaults to the origin of the OAuth redirect.
-const PUBLIC_URL = process.env.PUBLIC_URL || process.env.FLUXER_REDIRECT_URI;
-const PUBLIC_ORIGIN = PUBLIC_URL && new URL(PUBLIC_URL).origin;
+const logger = appLogger("ReportCard");
 
 /** Guesses landing within this window collapse into one edit, keeping well under webhook rate limits. */
 const DEBOUNCE_MS = 5_000;
@@ -23,7 +22,7 @@ export type ReportCardPlayer = {
   won: boolean | null;
 };
 
-/** Everyone who has guessed on `day`, finished players first, then by fewest guesses. */
+/** Everyone in `serverId` who has guessed on `day`, finished players first, then by fewest guesses. */
 export async function getReportCardPlayers(day: number, serverId: string): Promise<ReportCardPlayer[]> {
   const completions = await prisma.completions.findMany({
     where: { day, guesses: { isEmpty: false }, serverId },
@@ -43,67 +42,76 @@ export async function getReportCardPlayers(day: number, serverId: string): Promi
 }
 
 type Queue = {
-  timers: Map<number, NodeJS.Timeout>;
-  /** Sends run one at a time so two can't both post the day's first message. */
+  /** Keyed by `${serverId}:${day}` so each server's report is debounced on its own. */
+  timers: Map<string, ReturnType<typeof setTimeout>>;
+  /** Sends run one at a time so two can't both post a server's first message of the day. */
   chain: Promise<void>;
 };
 
-// On globalThis for the same reasons as the live hub: shared across server actions and dev reloads.
-const g = globalThis as typeof globalThis & { wordleReport?: Queue };
-const queue = (g.wordleReport ??= { timers: new Map(), chain: Promise.resolve() });
+// On globalThis so pending timers survive `bun --hot` reloads.
+const g = globalThis as typeof globalThis & { wordleReportCard?: Queue };
+const queue = (g.wordleReportCard ??= { timers: new Map(), chain: Promise.resolve() });
 
-/** Schedules a refresh of `day`'s progress message. Safe to call on every guess. */
+/** Schedules a refresh of `serverId`'s progress message for `day`. Safe to call on every guess. */
 export function queueReportCard(day: number, serverId: string) {
-  if (!PUBLIC_ORIGIN || queue.timers.has(day)) return;
+  const key = `${serverId}:${day}`;
+  if (queue.timers.has(key)) return;
 
   queue.timers.set(
-    day,
+    key,
     setTimeout(() => {
-      queue.timers.delete(day);
+      queue.timers.delete(key);
       queue.chain = queue.chain
         .then(() => sendReportCard(day, serverId))
-        .catch((err) => console.error("Daily report card failed:", err));
+        .catch((err) => logger.error(`Report card failed for ${key}:`, err));
     }, DEBOUNCE_MS),
   );
 }
 
 async function sendReportCard(day: number, serverId: string) {
+  const server = await prisma.server.findUnique({ where: { id: serverId }, select: { channelId: true } });
+  if (!server) return; // server was removed since the guess was queued
+
   const players = await getReportCardPlayers(day, serverId);
   const finished = players.filter((p) => p.finished).length;
+  const content = `**Wordle ${day.toLocaleString()}** · ${finished}/${players.length} finished`;
+  const files = [{ name: "report.png", data: await renderReportCard(players) }];
 
-  const body = JSON.stringify({
-    embeds: [
-      {
-        title: `Wordle ${day.toLocaleString()}`,
-        description: `${finished}/${players.length} finished`,
-        color: 0x538d4e,
-        // A new query string each time makes Fluxer fetch the image again instead of reusing its cached copy.
-        image: { url: `${PUBLIC_ORIGIN}/api/report/${day}?v=${Date.now()}` },
-        timestamp: new Date().toISOString(),
-      },
-    ],
-  });
-  const headers = { "Content-Type": "application/json" };
+  const client = await fluxerBot();
+  const existing = await prisma.reportCard.findUnique({ where: { serverId_day: { serverId, day } } });
 
-  const existing = await prisma.dailyReport.findUnique({ where: { day } });
-  // After a quiet spell the old message has likely scrolled away, so start a fresh one instead.
-  if (existing && Date.now() - existing.editedAt.getTime() < REPOST_AFTER_MS) {
-    const res = await fetch(`${WEBHOOK_URL}/messages/${existing.messageId}`, { method: "PATCH", headers, body });
-    if (res.ok) {
-      await prisma.dailyReport.update({ where: { day }, data: { editedAt: new Date() } });
+  // Recent message in the same channel: swap its image in place.
+  if (
+    existing &&
+    existing.channelId === server.channelId &&
+    Date.now() - existing.editedAt.getTime() < REPOST_AFTER_MS
+  ) {
+    try {
+      await client.rest.patch(`/channels/${existing.channelId}/messages/${existing.messageId}`, {
+        body: { content, attachments: [] }, // drop the old image, the upload below replaces it
+        files,
+      });
+      await prisma.reportCard.update({
+        where: { serverId_day: { serverId, day } },
+        data: { editedAt: new Date() },
+      });
       return;
+    } catch (err) {
+      // Deleted by someone, or Fluxer won't replace attachments on edit: post a new one instead.
+      logger.warn(`Couldn't edit report for ${serverId}:${day}, reposting`, err);
     }
-    // Someone deleted the message; fall through and post a new one.
-    if (res.status !== 404) throw new Error(`Webhook edit failed: ${res.status} ${await res.text()}`);
   }
 
-  const res = await fetch(`${WEBHOOK_URL}?wait=true`, { method: "POST", headers, body });
-  if (!res.ok) throw new Error(`Webhook post failed: ${res.status} ${await res.text()}`);
-  const { id } = (await res.json()) as { id: string };
+  // Remove the old message so the channel only ever has one current report for the day.
+  if (existing) {
+    await client.deleteMessage(existing.channelId, existing.messageId).catch(() => {});
+  }
 
-  await prisma.dailyReport.upsert({
-    where: { day },
-    create: { day, messageId: id },
-    update: { messageId: id, editedAt: new Date() },
+  const msg = await client.sendMessage(server.channelId, { content, files });
+
+  await prisma.reportCard.upsert({
+    where: { serverId_day: { serverId, day } },
+    create: { serverId, day, channelId: server.channelId, messageId: msg.id },
+    update: { channelId: server.channelId, messageId: msg.id, editedAt: new Date() },
   });
 }

@@ -8,6 +8,7 @@ import { validGuess } from "@/core/wordlist";
 import { MAX_GUESSES } from "@/core/wordle";
 import { getTodaysWordle } from "@/core/functions/nytimes";
 import { getGlobalStats, getUserStats, incrementGamesPlayed, refreshWinRate } from "@/core/functions/stats";
+import { queueReportCard } from "@/core/functions/reportCard";
 
 
 export const gameRoutes = {
@@ -47,6 +48,7 @@ export const gameRoutes = {
 
       // (live updates section)
       //
+      if (session.user.serverId) queueReportCard(day, session.user.serverId);
       // (live updates section)
 
       if (!finished) {

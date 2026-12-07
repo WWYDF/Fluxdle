@@ -69,12 +69,17 @@ model CachedWords {
   createdAt           DateTime            @default(now())
 }
 
-model DailyReport {
-  day                 Int                 @id
-  messageId           String              // Fluxer webhook message that gets edited as people play
-  editedAt            DateTime            @default(now()) // last post or edit; a new message is posted after an hour without one
+model ReportCard {
+  serverId            String
+  server              Server              @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  day                 Int
+  channelId           String
+  messageId           String
 
+  editedAt            DateTime            @default(now())
   createdAt           DateTime            @default(now())
+
+  @@id([serverId, day])
 }
 
 // Literally all server's stats combined
@@ -96,6 +101,7 @@ model Server {
   members             User[]
   completions         Completions[]
   stats               ServerStats[]
+  reportCards         ReportCard[]
 
   lastPlayed          DateTime            @default(now())
   createdAt           DateTime            @default(now())

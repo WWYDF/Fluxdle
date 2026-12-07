@@ -1,7 +1,6 @@
 import { ImageResponse } from "@vercel/og";
 import { type LetterState, MAX_GUESSES, WORD_LENGTH } from "@/core/wordle";
-
-export const dynamic = "force-dynamic";
+import type { ReportCardPlayer } from "../functions/reportCard";
 
 // The dark theme from globals.css, since that's how most people will see it in chat.
 const COLORS = {
@@ -80,11 +79,11 @@ async function loadAvatar(url: string | null): Promise<string | null> {
 }
 
 /** PNG of everyone's board for a day, colours only. */
-export async function renderReportCard(players: ReportPlayer[]): Promise<Buffer> {
+export async function renderReportCard(players: ReportCardPlayer[]): Promise<Buffer> {
   const avatars = await Promise.all(players.map((p) => loadAvatar(p.avatarUrl)));
   const { columns, sizes } = getLayout(players.length);
 
-  return new ImageResponse(
+  const image = new ImageResponse(
     (
       <div
         style={{
@@ -111,9 +110,11 @@ export async function renderReportCard(players: ReportPlayer[]): Promise<Buffer>
     ),
     { width: WIDTH, height: HEIGHT },
   );
+
+  return Buffer.from(await image.arrayBuffer());
 }
 
-function Card({ player, avatar, sizes }: { player: ReportPlayer; avatar: string | null | undefined; sizes: Sizes }) {
+function Card({ player, avatar, sizes }: { player: ReportCardPlayer; avatar: string | null | undefined; sizes: Sizes }) {
   const { pad, gap, avatar: size } = sizes;
 
   return (
@@ -144,7 +145,7 @@ function Card({ player, avatar, sizes }: { player: ReportPlayer; avatar: string 
               fontWeight: 700,
             }}
           >
-            {player.username[0].toUpperCase()}
+            {player.username.charAt(0).toUpperCase()}
           </div>
         )}
         <div
