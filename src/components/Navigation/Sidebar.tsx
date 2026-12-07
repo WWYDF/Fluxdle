@@ -29,7 +29,7 @@ export function Sidebar({ active, onSelect, orientation = "vertical" }: SidebarP
               aria-label={label}
               aria-pressed={isActive}
               className={`flex size-10 cursor-pointer items-center justify-center rounded-lg transition-colors ${
-                isActive ? "bg-key text-foreground" : "text-muted hover:text-foreground"
+                isActive ? "bg-accent text-foreground" : "text-muted hover:text-foreground"
               }`}
             >
               <Icon size={24} weight={isActive ? "fill" : "regular"} />
