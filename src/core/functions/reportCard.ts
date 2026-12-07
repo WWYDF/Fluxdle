@@ -69,12 +69,13 @@ export function queueReportCard(day: number, serverId: string) {
 }
 
 async function sendReportCard(day: number, serverId: string) {
+  const url = Bun.env.BUN_PUBLIC_SITE_URL!;
   const server = await prisma.server.findUnique({ where: { id: serverId }, select: { channelId: true } });
   if (!server) return; // server was removed since the guess was queued
 
   const players = await getReportCardPlayers(day, serverId);
   const finished = players.filter((p) => p.finished).length;
-  const content = `**Wordle ${day.toLocaleString()}** · ${finished}/${players.length} finished`;
+  const content = `**Day #${day.toLocaleString()}** · ${finished}/${players.length} finished (**[Click to Play](<${url}?serverId=${serverId}>)**)`;
   const files = [{ name: "report.png", data: await renderReportCard(players) }];
 
   const client = await fluxerBot();

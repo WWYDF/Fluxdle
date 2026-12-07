@@ -1,6 +1,15 @@
-import { ImageResponse } from "@vercel/og";
+import satori from "satori";
+import { Resvg } from "@resvg/resvg-js";
 import { type LetterState, MAX_GUESSES, WORD_LENGTH } from "@/core/wordle";
 import type { ReportCardPlayer } from "../functions/reportCard";
+
+// $atorizoom needs real font data. Use .woff, not .woff2, because satori can't read woff2.
+// Loaded once at startup, not on every render.
+const fontDir = "node_modules/@fontsource/inter/files";
+const FONTS = [
+  { name: "Inter", weight: 400, style: "normal", data: await Bun.file(`${fontDir}/inter-latin-400-normal.woff`).arrayBuffer() },
+  { name: "Inter", weight: 700, style: "normal", data: await Bun.file(`${fontDir}/inter-latin-700-normal.woff`).arrayBuffer() },
+] as const;
 
 // The dark theme from globals.css, since that's how most people will see it in chat.
 const COLORS = {
@@ -83,35 +92,36 @@ export async function renderReportCard(players: ReportCardPlayer[]): Promise<Buf
   const avatars = await Promise.all(players.map((p) => loadAvatar(p.avatarUrl)));
   const { columns, sizes } = getLayout(players.length);
 
-  const image = new ImageResponse(
-    (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: "100%",
-          height: "100%",
-          backgroundColor: COLORS.background,
-          color: COLORS.foreground,
-        }}
-      >
-        {players.length === 0 ? (
-          <div style={{ display: "flex", color: COLORS.muted, fontSize: 32 }}>Nobody has played yet</div>
-        ) : (
-          // Exactly `columns` cards wide so it wraps where the layout expects; a short last row is centred.
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", width: columns * sizes.cardW }}>
-            {players.map((p, i) => (
-              <Card key={p.username} player={p} avatar={avatars[i]} sizes={sizes} />
-            ))}
-          </div>
-        )}
-      </div>
-    ),
-    { width: WIDTH, height: HEIGHT },
+  // 1. JSX -> SVG
+  const svg = await satori(
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: "100%",
+        height: "100%",
+        backgroundColor: COLORS.background,
+        color: COLORS.foreground,
+        fontFamily: "Inter",
+      }}
+    >
+      {players.length === 0 ? (
+        <div style={{ display: "flex", color: COLORS.muted, fontSize: 32 }}>Nobody has played yet</div>
+      ) : (
+        // Exactly `columns` cards wide so it wraps where the layout expects; a short last row is centred.
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", width: columns * sizes.cardW }}>
+          {players.map((p, i) => (
+            <Card key={p.username} player={p} avatar={avatars[i]} sizes={sizes} />
+          ))}
+        </div>
+      )}
+    </div>,
+    { width: WIDTH, height: HEIGHT, fonts: [...FONTS] },
   );
 
-  return Buffer.from(await image.arrayBuffer());
+  // 2. SVG -> PNG
+  return Buffer.from(new Resvg(svg).render().asPng());
 }
 
 function Card({ player, avatar, sizes }: { player: ReportCardPlayer; avatar: string | null | undefined; sizes: Sizes }) {
@@ -181,7 +191,8 @@ function Square({ state, sizes }: { state?: LetterState; sizes: Sizes }) {
         width: sizes.tile,
         height: sizes.tile,
         backgroundColor: state ? COLORS[state] : "transparent",
-        border: state ? "none" : `${sizes.border}px solid ${COLORS.empty}`,
+        // Every square gets the same border so they all end up the same size; on filled squares it matches the fill.
+        border: `${sizes.border}px solid ${state ? COLORS[state] : COLORS.empty}`,
       }}
     />
   );
