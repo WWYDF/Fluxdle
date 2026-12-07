@@ -7,4 +7,9 @@ export const CastGuessSchema = v.object({
   day: v.pipe(v.number(), v.integer(), v.minValue(0)),
   index: v.pipe(v.number(), v.integer(), v.minValue(0)),
   guess: v.pipe(v.string(), v.trim(), v.minLength(1, "A guess is required"), v.maxLength(WORD_LENGTH)),
-})
+});
+
+export const LiveTypingSchema = v.object({
+  day: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  typing: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(WORD_LENGTH)),
+});

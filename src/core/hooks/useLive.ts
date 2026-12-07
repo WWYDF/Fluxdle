@@ -11,7 +11,8 @@ export function useLivePlayers(enabled: boolean) {
     if (!enabled) return;
 
     // EventSource reconnects on its own, and each reconnect starts with a fresh snapshot.
-    const source = new EventSource("/api/game/live");
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const source = new EventSource(`/api/game/live?tz=${encodeURIComponent(tz)}`);
     source.onmessage = (e) => {
       const event: LiveEvent = JSON.parse(e.data);
       if (event.type === "snapshot") {

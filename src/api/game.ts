@@ -1,16 +1,18 @@
 import { parseBody } from "@/core/plugins/parser";
 import type { BunRequest, Server } from "bun";
-import { CastGuessSchema } from "./schemas";
+import { CastGuessSchema, LiveTypingSchema } from "./schemas";
 import { getSession } from "@/core/auth";
 import { prisma } from "@/core/plugins/prisma";
 import { HttpError } from "@/core/functions/utilities";
 import { validGuess } from "@/core/wordlist";
-import { MAX_GUESSES, WORD_LENGTH } from "@/core/wordle";
+import { MAX_GUESSES } from "@/core/wordle";
 import { getTodaysWordle } from "@/core/functions/nytimes";
 import { getGlobalStats, getUserStats, incrementGamesPlayed, refreshWinRate } from "@/core/functions/stats";
 import { queueReportCard } from "@/core/functions/reportCard";
-import { connectLive, disconnectLive, getLivePlayers, publishTyping, subscribeLive, type LiveEvent } from "@/core/functions/live";
+import { connectLive, disconnectLive, getLivePlayers, publishGuess, publishTyping, subscribeLive, type LiveEvent } from "@/core/functions/live";
+import { appLogger } from "@/core/plugins/logger";
 
+const logger = appLogger("GameAPI");
 
 export const gameRoutes = {
   "/api/game/guess": {
@@ -47,14 +49,20 @@ export const gameRoutes = {
         update: { guesses, finished, won: finished ? won : null, serverId: session.user.serverId },
       });
 
-      // (live updates section)
-      //
-      if (session.user.serverId) queueReportCard(day, session.user.serverId);
-      // (live updates section)
+      // Live Updates
+      // After the guess is saved, report to each connected players' live board
+      // Also, queue ReportCard change in linked server
+      const serverId = session.user.serverId;
+      const broadcast = () => {
+        if (!serverId) return;
+        queueReportCard(day, serverId);
+        publishGuess(serverId, day, session.userId, guesses, solution, finished, finished ? won : null)
+          .catch((err) => logger.error("Live Publish Failed:", err));
+      };
 
       if (!finished) {
         await saveGuess;
-        // void broadcast();
+        broadcast();
         return Response.json({ userStats: null, globalStats: null });
       }
 
@@ -76,7 +84,7 @@ export const gameRoutes = {
         }),
         incrementGamesPlayed(),
       ]);
-      // void broadcast();
+      broadcast();
       await refreshWinRate();
 
       // add server to this later
@@ -175,14 +183,7 @@ export const gameRoutes = {
       const serverId = session.user.serverId;
       if (!serverId) return new Response(null, { status: 204 }); // nobody to tell
 
-      const { day, typing } = (await req.json().catch(() => ({}))) as { day?: unknown, typing?: unknown };
-      if (
-        typeof day !== "number" || !Number.isInteger(day) ||
-        typeof typing !== "number" || !Number.isInteger(typing) ||
-        typing < 0 || typing > WORD_LENGTH
-      ) {
-        return Response.json({ error: "Bad request" }, { status: 400 });
-      }
+      const { day, typing } = await parseBody(req, LiveTypingSchema);
 
       await publishTyping(serverId, day, session.userId, typing);
       return new Response(null, { status: 204 });
