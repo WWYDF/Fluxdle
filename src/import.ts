@@ -37,6 +37,13 @@ async function main() {
     message: "Channel ID: ",
     required: true,
   });
+  
+  console.log('');
+  console.log('Right Click your User, click "Copy user ID"');
+  const adminID = await input({
+    message: "Your User ID: ",
+    required: true,
+  });
 
 
   console.log("Connecting to old readonly database...");
@@ -44,6 +51,7 @@ async function main() {
 
   console.log("Copying over data...");
 
+  await doServers(serverId, channelId, adminID);
   await doUsers(oldDb, serverId);
   await doCompletions(oldDb, serverId);
   await doCachedWords(oldDb);
@@ -54,17 +62,27 @@ async function main() {
   process.exit(0);
 }
 
+async function doServers(serverId: string, channelId: string, adminID: string) {
+  await prisma.server.create({
+    data: {
+      id: serverId,
+      channelId,
+      addedById: adminID
+    },
+  });
+  console.log(`Registered Server with ID ${serverId} to channel ${channelId}.`);
+}
+
 async function doUsers(oldDb: SQL, serverId: string) {
   const oldArray = await oldDb`SELECT * FROM "User"` as OldUser[];
   const newArray: User[] = [];
 
   for (const user of oldArray) {
-    console.log(`What is ${user.username}'s descriminator? (#0001) [Leave blank to not transfer user]`);
+    console.log(`What is ${user.username}'s descriminator? (#0001)`);
     const descriminator = await input({
       message: `#`,
-      required: false,
+      required: true,
     });
-    if (!descriminator) continue; // skip user from import
     const newFmt: User = {
       fluxerId: user.fluxerId,
       username: user.username,
