@@ -99,7 +99,7 @@ async function sendReportCard(day: number, serverId: string) {
       return;
     } catch (err) {
       // Deleted by someone, or Fluxer won't replace attachments on edit: post a new one instead.
-      logger.warn(`Couldn't edit report for ${serverId}:${day}, reposting`, err);
+      logger.warn(`Couldn't edit report for ${serverId}:${day}, reposting...`);
     }
   }
 

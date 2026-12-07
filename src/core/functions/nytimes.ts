@@ -60,5 +60,5 @@ export async function getTodaysWordle(timezone?: string) {
   const today = todayInTz(timezone);
 
   const wordle = await prisma.cachedWords.findFirst({ where: { print_date: today } });
-  return wordle;
+  return wordle!;
 }

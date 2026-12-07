@@ -1,14 +1,15 @@
 import { parseBody } from "@/core/plugins/parser";
-import type { BunRequest } from "bun";
+import type { BunRequest, Server } from "bun";
 import { CastGuessSchema } from "./schemas";
 import { getSession } from "@/core/auth";
 import { prisma } from "@/core/plugins/prisma";
 import { HttpError } from "@/core/functions/utilities";
 import { validGuess } from "@/core/wordlist";
-import { MAX_GUESSES } from "@/core/wordle";
+import { MAX_GUESSES, WORD_LENGTH } from "@/core/wordle";
 import { getTodaysWordle } from "@/core/functions/nytimes";
 import { getGlobalStats, getUserStats, incrementGamesPlayed, refreshWinRate } from "@/core/functions/stats";
 import { queueReportCard } from "@/core/functions/reportCard";
+import { connectLive, disconnectLive, getLivePlayers, publishTyping, subscribeLive, type LiveEvent } from "@/core/functions/live";
 
 
 export const gameRoutes = {
@@ -105,5 +106,86 @@ export const gameRoutes = {
 
       return Response.json({ wordle, signedIn: true, completion, stats: userStats, globalStats })
     }
+  },
+
+  "/api/game/live": {
+    async GET(req: BunRequest<"/api/game/live">, server: Server<undefined>) {
+      server.timeout(req, 0);
+
+      const session = await getSession(req);
+      if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+      if (!session.user.serverId) return Response.json({ error: "No linked serverId" }, { status: 400 }); // UI should not send if serverId is null
+      const serverId = session.user.serverId;
+      const userId = session.userId;
+
+      const day = (await getTodaysWordle()).days_since_launch;
+      const players = await getLivePlayers(serverId, day, userId);
+
+      const encoder = new TextEncoder();
+      let cleanup = () => {};
+
+      const stream = new ReadableStream({
+        async start(controller) {
+          const send = (event: LiveEvent) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+          send({ type: "snapshot", players });
+
+          // Already scoped to this server + day, so only skip your own updates
+          const unsubscribe = await subscribeLive(serverId, day, (playerId, player) => {
+            if (playerId !== userId) send({ type: "player", player});
+          });
+
+          // Comment lines keep proxies from closing an idle connection
+          const ping = setInterval(() => controller.enqueue(encoder.encode(": ping\n\n")), 25_000);
+          connectLive(serverId, day, userId);
+
+          let closed = false;
+          cleanup = () => {
+            if (closed) return;
+            closed = true;
+            unsubscribe();
+            clearInterval(ping);
+            disconnectLive(serverId, day, userId);
+            try {
+              controller.close()
+            } catch {
+              // swallow error, already closed by client
+            }
+          };
+          req.signal.addEventListener("abort", () => cleanup());
+        },
+        cancel() {
+          cleanup();
+        },
+      });
+
+      return new Response(stream, {
+        headers: {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+          "X-Accel-Buffering": "no", // stop nginx from buffering the stream
+        },
+      });
+    },
+
+    // Reports how many letters the current user has typed into their row
+    async POST(req: BunRequest<"/api/game/live">) {
+      const session = await getSession(req);
+      if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+      const serverId = session.user.serverId;
+      if (!serverId) return new Response(null, { status: 204 }); // nobody to tell
+
+      const { day, typing } = (await req.json().catch(() => ({}))) as { day?: unknown, typing?: unknown };
+      if (
+        typeof day !== "number" || !Number.isInteger(day) ||
+        typeof typing !== "number" || !Number.isInteger(typing) ||
+        typing < 0 || typing > WORD_LENGTH
+      ) {
+        return Response.json({ error: "Bad request" }, { status: 400 });
+      }
+
+      await publishTyping(serverId, day, session.userId, typing);
+      return new Response(null, { status: 204 });
+    },
   }
 }
