@@ -35,7 +35,7 @@ export function Keyboard({ onKey, keyStates }: KeyboardProps) {
       {/* Padding only: lets you line letters up, but a guess with spaces can't be submitted. */}
       <div className="flex gap-1.5">
         <Key value=" " wide label="Space" onPress={onKey}>
-          Space (cannot be submitted)
+          Space
         </Key>
       </div>
     </div>

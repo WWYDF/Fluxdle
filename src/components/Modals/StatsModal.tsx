@@ -85,7 +85,7 @@ export function StatsModal({
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.96 }}
             onClick={onShare}
-            className="flex cursor-pointer items-center gap-2 rounded-full bg-correct px-6 py-3 font-bold text-white"
+            className="flex cursor-pointer items-center gap-2 rounded-full bg-accent px-6 py-3 font-bold text-white"
           >
             Share
             <ShareNetworkIcon size={20} weight="bold" />
@@ -226,7 +226,7 @@ function DistributionBars({
           <div key={label} className="flex items-center gap-2 text-sm">
             <span className="w-3 font-semibold tabular-nums">{label}</span>
             <motion.div
-              className={`flex min-w-7 justify-end px-2 py-0.5 font-bold text-white ${isToday ? "bg-correct" : "bg-absent"}`}
+              className={`flex min-w-7 justify-end px-2 py-0.5 font-bold text-white ${isToday ? "bg-accent" : "bg-absent"}`}
               initial={{ width: "0%" }}
               animate={{ width: `${(count / maxCount) * 100}%` }}
               transition={{ duration: 0.5, delay: 0.1 + i * 0.05, ease: "easeOut" }}

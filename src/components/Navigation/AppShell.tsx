@@ -19,31 +19,38 @@ type AppShellProps = {
 };
 
 /**
- * Header across the top and sidebar (+ desktop panel) down the left, forming one L-shaped frame.
- * Only the content area draws a border, so the header's bottom edge curves into the left edge in one line.
+ * Desktop: header across the top and sidebar (+ panel) down the left, forming one L-shaped frame whose inner corner curves.
+ * Mobile: the sidebar becomes a row under the header, so the game keeps the full width.
+ * Only the content area draws a border, so the frame's edge is one continuous line.
  */
 export function AppShell({
   signedIn,
   onHelp,
   onStats,
+  active,
+  onSelect,
   panel,
   onClosePanel,
   desktop,
   renderPanel,
   children,
-  onSelect,
-  active,
 }: AppShellProps) {
   return (
     <div className="flex h-dvh flex-col">
       <Header signedIn={signedIn} onHelp={onHelp} onStats={onStats} />
+      {!desktop && <Sidebar active={active} onSelect={onSelect} orientation="horizontal" />}
 
       <div className="flex min-h-0 flex-1">
-        <Sidebar active={active} onSelect={onSelect} />
+        {desktop && <Sidebar active={active} onSelect={onSelect} />}
+        {/* On mobile this renders as a modal, so it takes no space here. */}
         <SidebarPanel open={panel} desktop={desktop} onClose={onClosePanel} render={renderPanel} />
 
         {/* min-w-0 lets it shrink as the panel opens, so the game slides right instead of overflowing. */}
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col rounded-tl-2xl border-t border-l border-border">
+        <main
+          className={`flex min-h-0 min-w-0 flex-1 flex-col border-t border-border ${
+            desktop ? "rounded-tl-2xl border-l" : ""
+          }`}
+        >
           {children}
         </main>
       </div>
