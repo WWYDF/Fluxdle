@@ -9,6 +9,7 @@ import { ensureTodayAndTmrw } from "./core/functions/nytimes";
 import { fluxerBot } from "./core/bot/bot";
 import { notesRoutes } from "./api/notes";
 import { hiddenRoutes } from "./api/hidden";
+import { serveMedia } from "./api/media";
 
 const logger = appLogger('Server');
 
@@ -34,6 +35,7 @@ async function main() {
     routes: {
       // Serve index.html for all unmatched routes.
       "/*": index,
+      "/media/*": serveMedia,
       ...authRoutes,
       ...gameRoutes,
       ...notesRoutes,
