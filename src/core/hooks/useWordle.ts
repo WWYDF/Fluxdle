@@ -148,6 +148,9 @@ export function useWordle(
   }
 
   const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
+    // Typing in a text field (e.g. Notes) shouldn't also play the game.
+    if (e.target instanceof HTMLElement && e.target.closest("input, textarea, [contenteditable]")) return;
+    
     if (inputDisabled || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === " ") e.preventDefault(); // Space would otherwise scroll or "click"
     pressKey(e.key.toLowerCase());

@@ -12,6 +12,10 @@ import { StatsModal } from "@/components/Modals/StatsModal";
 import { LoginModal } from "@/components/Modals/LoginModal";
 import { useLivePlayers, useReportTyping } from "@/core/hooks/useLive";
 import { LivePlayers } from "@/components/Live/LivePlayers";
+import { useMediaQuery } from "@/core/hooks/useMediaQuery";
+import type { SidebarId } from "@/components/Navigation/sidebarItems";
+import { Sidebar } from "@/components/Navigation/Sidebar";
+import { SidebarPanel } from "@/components/Navigation/SidebarPanel";
 
 /** Shape of GET /api/game. The server reads the session cookie and fills in the user's parts. */
 export type GameData = {
@@ -58,12 +62,19 @@ export function Game() {
 function GameView({ wordle, signedIn, serverId, completion, stats, globalStats }: GameData) {
   const [modal, setModal] = useState<ModalName>(signedIn ? null : "login");
 
+  // One open panel at a time: opening Notes replaces Live Players, clicking the open one closes it.
+  const [panel, setPanel] = useState<SidebarId | null>(null);
+  const togglePanel = (id: SidebarId) => setPanel((current) => (current === id ? null : id));
+  const desktop = useMediaQuery("(min-width: 768px)");
+  
+
   const game = useWordle(wordle, {
     completion,
     initialStats: stats,
     initialGlobalStats: globalStats,
     onComplete: () => setModal("stats"),
-    inputDisabled: modal !== null,
+    // On mobile the panel is a modal, so typing behind it should be blocked too.
+    inputDisabled: modal !== null || (!desktop && panel !== null),
   });
 
   // Live boards are per server, so there's nothing to show or report without one.
@@ -88,21 +99,39 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats }
     }
   }
 
-  return (
+  function renderPanel(id: SidebarId) {
+    switch (id) {
+      case "live":
+        if (!live) return <p className="text-sm text-muted">Join through a server's link to see who else is playing.</p>;
+        if (livePlayers.length === 0) return <p className="text-sm text-muted">Nobody else has started yet.</p>;
+        return <LivePlayers players={livePlayers} />;
+      case "notes":
+        return <p className="text-sm text-muted">Notes are coming soon.</p>;
+      case "account":
+        return null;
+    }
+  }
+
+    return (
     <div className="flex h-dvh flex-col">
       <Header signedIn={signedIn} onHelp={() => setModal("help")} onStats={() => setModal("stats")} />
 
-      <main className="flex min-h-0 flex-1 flex-col">
-        <LivePlayers players={livePlayers} />
-        <Board
-          guesses={game.guesses}
-          current={game.current}
-          solution={game.solution}
-          shakeKey={game.shakeKey}
-          bounceRow={game.bounceRow}
-        />
-        <Keyboard onKey={game.pressKey} keyStates={game.keyStates} />
-      </main>
+      <div className="flex min-h-0 flex-1">
+        <Sidebar active={panel} onSelect={togglePanel} />
+        <SidebarPanel open={panel} desktop={desktop} onClose={() => setPanel(null)} render={renderPanel} />
+
+        {/* Takes whatever width is left, so the game slides right when the desktop panel opens. */}
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <Board
+            guesses={game.guesses}
+            current={game.current}
+            solution={game.solution}
+            shakeKey={game.shakeKey}
+            bounceRow={game.bounceRow}
+          />
+          <Keyboard onKey={game.pressKey} keyStates={game.keyStates} />
+        </main>
+      </div>
 
       <Toasts toasts={game.toasts} />
 

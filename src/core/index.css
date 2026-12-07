@@ -14,6 +14,9 @@
 
   --key: #d3d6da;
   --key-foreground: #121213;
+
+  --accent: #4641D9;
+  --accent-border: #3530B4;
 }
 
 @theme inline {
@@ -28,6 +31,8 @@
   --color-absent: var(--absent);
   --color-key: var(--key);
   --color-key-foreground: var(--key-foreground);
+  --color-accent: var(--accent);
+  --color-accent-border: var(--accent-border);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -47,6 +52,9 @@
 
     --key: #818384;
     --key-foreground: #f8f8f8;
+
+    --accent: #4641D9;
+    --accent-border: #3530B4;
   }
 }
 
