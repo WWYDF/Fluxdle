@@ -27,7 +27,7 @@ export async function getReportCardPlayers(day: number, serverId: string): Promi
   const completions = await prisma.completions.findMany({
     where: { day, guesses: { isEmpty: false }, serverId },
     include: { user: { select: { username: true, avatarUrl: true } } },
-    orderBy: { createdAt: "asc" },
+    orderBy: { startedAt: "asc" },
   });
 
   return completions

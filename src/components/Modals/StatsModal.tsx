@@ -65,13 +65,13 @@ export function StatsModal({
         {tab === "personal" && <PersonalStats stats={stats} status={status} guessCount={guessCount} />}
         {tab === "server" &&
           (serverStats ? (
-            <GroupStatsPanel stats={serverStats} />
+            <GroupStatsPanel stats={serverStats} status={status} guessCount={guessCount} />
           ) : (
             <p className="mb-6 text-center text-sm text-muted">
               You're not linked to a server. Join through a server's link, or set one in Account.
             </p>
           ))}
-        {tab === "global" && <GroupStatsPanel stats={globalStats} />}
+        {tab === "global" && <GroupStatsPanel stats={globalStats} status={status} guessCount={guessCount} />}
       </motion.div>
 
       {status !== "playing" && (
@@ -146,31 +146,20 @@ function PersonalStats({
         ]}
       />
 
-      <h3 className="mb-2 font-bold uppercase tracking-wide">Guess Distribution</h3>
-      <div className="mb-6 space-y-1">
-        {bars.map(({ label, count, isToday }, i) => {
-          return (
-            <div key={label} className="flex items-center gap-2 text-sm">
-              <span className="w-3 font-semibold tabular-nums">{label}</span>
-              <motion.div
-                className={`flex min-w-7 justify-end px-2 py-0.5 font-bold text-white ${
-                  isToday ? "bg-correct" : "bg-absent"
-                }`}
-                initial={{ width: "0%" }}
-                animate={{ width: `${(count / maxCount) * 100}%` }}
-                transition={{ duration: 0.5, delay: 0.1 + i * 0.05, ease: "easeOut" }}
-              >
-                {count}
-              </motion.div>
-            </div>
-          );
-        })}
-      </div>
+      <DistributionBars
+        title="Guess Distribution"
+        distribution={stats.distribution}
+        lost={stats.played - stats.wins}
+        status={status}
+        guessCount={guessCount}
+      />
     </>
   );
 }
 
-function GroupStatsPanel({ stats }: { stats: GlobalStats }) {
+function GroupStatsPanel({ stats, status, guessCount }: { stats: GlobalStats; status: GameStatus; guessCount: number }) {
+  const finishedToday = stats.today.lost + stats.today.distribution.reduce((sum, n) => sum + n, 0);
+
   return (
     <>
       <StatGrid
@@ -183,11 +172,70 @@ function GroupStatsPanel({ stats }: { stats: GlobalStats }) {
           { label: "Best Day Streak", value: stats.bestStreak },
         ]}
       />
+
+      {finishedToday > 0 ? (
+        <DistributionBars
+          title={`Today's Guesses (${finishedToday})`}
+          distribution={stats.today.distribution}
+          lost={stats.today.lost}
+          status={status}
+          guessCount={guessCount}
+        />
+      ) : (
+        <p className="mb-6 text-center text-sm text-muted">Nobody has finished today's puzzle yet.</p>
+      )}
+
       <p className="mb-6 text-center text-sm text-muted">
         {stats.lastPlayed
           ? `Last game finished ${formatDistanceToNow(parseISO(stats.lastPlayed), { addSuffix: true })}`
           : "Nobody has finished a game yet"}
       </p>
+    </>
+  );
+}
+
+function DistributionBars({
+  title,
+  distribution,
+  lost,
+  status,
+  guessCount,
+}: {
+  title: string;
+  distribution: number[];
+  lost: number;
+  status: GameStatus;
+  guessCount: number;
+}) {
+  // One bar per winning guess count, plus X for games that weren't solved. Your own result today is green.
+  const bars = [
+    ...distribution.map((count, i) => ({
+      label: String(i + 1),
+      count,
+      isToday: status === "won" && guessCount === i + 1,
+    })),
+    { label: "X", count: lost, isToday: status === "lost" },
+  ];
+  const maxCount = Math.max(1, ...bars.map((bar) => bar.count));
+
+  return (
+    <>
+      <h3 className="mb-2 font-bold uppercase tracking-wide">{title}</h3>
+      <div className="mb-6 space-y-1">
+        {bars.map(({ label, count, isToday }, i) => (
+          <div key={label} className="flex items-center gap-2 text-sm">
+            <span className="w-3 font-semibold tabular-nums">{label}</span>
+            <motion.div
+              className={`flex min-w-7 justify-end px-2 py-0.5 font-bold text-white ${isToday ? "bg-correct" : "bg-absent"}`}
+              initial={{ width: "0%" }}
+              animate={{ width: `${(count / maxCount) * 100}%` }}
+              transition={{ duration: 0.5, delay: 0.1 + i * 0.05, ease: "easeOut" }}
+            >
+              {count}
+            </motion.div>
+          </div>
+        ))}
+      </div>
     </>
   );
 }

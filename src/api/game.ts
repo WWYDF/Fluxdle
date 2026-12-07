@@ -89,7 +89,7 @@ export const gameRoutes = {
 
       const [userStats, globalStats, serverStats] = await Promise.all([
         getUserStats(session.userId, day),
-        getGlobalStats(),
+        getGlobalStats(day),
         serverId ? getServerStats(serverId, day) : null,
       ]);
       
@@ -104,7 +104,7 @@ export const gameRoutes = {
       if (!wordle) return Response.json({ error: "A Wordle for that day has not been not cached yet" });
 
       const session = await getSession(req);
-      const globalStats = await getGlobalStats();
+      const globalStats = await getGlobalStats(wordle.days_since_launch);
       if (!session) return Response.json({ wordle, signedIn: false, serverId: null, completion: null, stats: null, globalStats, serverStats: null, hiddenUserIds: [] });
 
       const userStats = await getUserStats(session.userId, wordle.days_since_launch);

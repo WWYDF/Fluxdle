@@ -28,6 +28,7 @@ model Completions {
   finishedAt          DateTime?
 
   @@id([userId, day])
+  @@index([day, finished])
 }
 
 model User {

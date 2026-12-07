@@ -1,3 +1,4 @@
+import { Prisma } from "../../../prisma/client";
 import { prisma } from "../plugins/prisma";
 import { MAX_GUESSES } from "../wordle";
 
@@ -16,6 +17,7 @@ export type GlobalStats = {
   streak: number,
   bestStreak: number,
   lastPlayed: string | null, // ISO date; null before anyone has finished a game
+  today: DayDistribution,
 }
 
 export type Completion = {
@@ -24,11 +26,19 @@ export type Completion = {
   won: boolean | null, // null until finished
 }
 
+export type DayDistribution = {
+  distribution: number[], // index i = wins in i + 1 guesses
+  lost: number,
+}
+
 // GlobalStats is a single row.
 const ID = 1;
 
-export async function getGlobalStats(): Promise<GlobalStats> {
-  const row = await prisma.globalStats.findUnique({ where: { id: ID } });
+export async function getGlobalStats(today: number): Promise<GlobalStats> {
+  const [row, todayDistribution] = await Promise.all([
+    await prisma.globalStats.findUnique({ where: { id: ID } }),
+    getDayDistribution(today),
+  ]);
   return {
     gamesPlayed: row?.gamesPlayed ?? 0,
     winRate: row?.winRate ?? 0,
@@ -36,6 +46,7 @@ export async function getGlobalStats(): Promise<GlobalStats> {
     streak: row?.streak ?? 0,
     bestStreak: row?.bestStreak ?? 0,
     lastPlayed: row && row.gamesPlayed > 0 ? row.lastPlayed.toISOString() : null,
+    today: todayDistribution,
   };
 }
 
@@ -135,21 +146,46 @@ export async function getUserStats(userId: string, today: number) {
 
 /** Same shape as GlobalStats, but counted live from one server's finished games. */
 export async function getServerStats(serverId: string, today: number): Promise<GlobalStats> {
-  const finished = await prisma.completions.findMany({
-    where: { serverId, finished: true },
-    select: { day: true, won: true, finishedAt: true, startedAt: true },
-    orderBy: { day: 'asc' },
-  });
+  const where = { serverId, finished: true };
 
-  const wins = finished.filter((c) => c.won).length;
-  const days = [...new Set(finished.map((c) => c.day))];
-  const latest = finished.reduce<Date | null>((max, c) => (!max || c.startedAt > max ? c.startedAt : max), null);
+  const [gamesPlayed, wins, latest, dayRows, todayDistribution] = await Promise.all([
+    prisma.completions.count({ where }),
+    prisma.completions.count({ where: { ...where, won: true } }),
+    prisma.completions.aggregate({ where, _max: { finishedAt: true } }),
+    // One row per day anyone in the server finished: at most one per day, however many members
+    prisma.completions.findMany({ where, distinct: ["day"], select: { day: true }, orderBy: { day: "asc" } }),
+    getDayDistribution(today, serverId),
+  ]);
+
+  const days = dayRows.map((row) => row.day);
 
   return {
-    gamesPlayed: finished.length,
-    winRate: finished.length ? Math.round((wins / finished.length) * 100) : 0,
+    gamesPlayed,
+    winRate: gamesPlayed ? Math.round((wins / gamesPlayed) * 100) : 0,
     daysPlayed: days.length,
     ...dayStreaks(days, today),
-    lastPlayed: latest?.toISOString() ?? null,
+    lastPlayed: latest._max.finishedAt?.toISOString() ?? null,
+    today: todayDistribution,
   };
+}
+
+/** How everyone (or one server) did on `day`. The database does the counting, so only a handful of rows come back. */
+async function getDayDistribution(day: number, serverId?: string): Promise<DayDistribution> {
+  const rows = await prisma.$queryRaw<{ guesses: number; won: boolean; count: bigint }[]>`
+    SELECT cardinality("guesses") AS "guesses", "won", COUNT(*) AS "count"
+    FROM "Completions"
+    WHERE "day" = ${day} AND "finished" = true
+    ${serverId ? Prisma.sql`AND "serverId" = ${serverId}` : Prisma.empty}
+    GROUP BY 1, 2
+  `;
+
+  const distribution: number[] = Array(MAX_GUESSES).fill(0);
+  let lost = 0;
+  for (const row of rows) {
+    // COUNT(*) comes back as a bigint
+    if (row.won) distribution[row.guesses - 1] = (distribution[row.guesses - 1] ?? 0) + Number(row.count)
+      else lost += Number(row.count);
+  }
+
+  return { distribution, lost }
 }
