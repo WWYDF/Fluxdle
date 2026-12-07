@@ -2,18 +2,19 @@ import type { ReactNode } from "react";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { SidebarPanel } from "./SidebarPanel";
-import type { SidebarId } from "./sidebarItems";
+import type { PanelId, SidebarId } from "./sidebarItems";
 
 type AppShellProps = {
   signedIn: boolean;
   onHelp: () => void;
   onStats: () => void;
-  panel: SidebarId | null;
-  onTogglePanel: (id: SidebarId) => void;
+  /** Highlighted sidebar icon: the open panel, or "account" while that modal is up. */
+  active: SidebarId | null;
+  onSelect: (id: SidebarId) => void;
+  panel: PanelId | null;
   onClosePanel: () => void;
-  /** Desktop shows the panel beside the content; mobile shows it as a modal. */
   desktop: boolean;
-  renderPanel: (id: SidebarId) => ReactNode;
+  renderPanel: (id: PanelId) => ReactNode;
   children: ReactNode;
 };
 
@@ -26,18 +27,19 @@ export function AppShell({
   onHelp,
   onStats,
   panel,
-  onTogglePanel,
   onClosePanel,
   desktop,
   renderPanel,
   children,
+  onSelect,
+  active,
 }: AppShellProps) {
   return (
     <div className="flex h-dvh flex-col">
       <Header signedIn={signedIn} onHelp={onHelp} onStats={onStats} />
 
       <div className="flex min-h-0 flex-1">
-        <Sidebar active={panel} onSelect={onTogglePanel} />
+        <Sidebar active={active} onSelect={onSelect} />
         <SidebarPanel open={panel} desktop={desktop} onClose={onClosePanel} render={renderPanel} />
 
         {/* min-w-0 lets it shrink as the panel opens, so the game slides right instead of overflowing. */}

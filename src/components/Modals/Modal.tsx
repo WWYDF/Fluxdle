@@ -12,9 +12,10 @@ type ModalProps = {
   /** When false, the modal can't be closed by Escape, the backdrop, or a close button. */
   dismissible?: boolean;
   children: ReactNode;
+  size?: "md" | "lg";
 };
 
-export function Modal({ open, onClose, title, dismissible = true, children }: ModalProps) {
+export function Modal({ open, onClose, title, dismissible = true, children, size = "md" }: ModalProps) {
   const titleId = useId();
 
   useEffect(() => {
@@ -38,7 +39,7 @@ export function Modal({ open, onClose, title, dismissible = true, children }: Mo
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative max-h-full w-full max-w-md overflow-y-auto rounded-lg border border-border bg-background p-6 shadow-xl"
+            className={`relative max-h-full w-full overflow-y-auto rounded-lg border border-border bg-background p-6 shadow-xl ${size === "lg" ? "max-w-2xl" : "max-w-md"}`}
             initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 40, opacity: 0 }}

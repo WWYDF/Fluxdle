@@ -3,7 +3,6 @@ import { useWordle } from "@/core/hooks/useWordle";
 import { getShareText } from "@/core/wordle";
 import type { Wordle } from "@/core/functions/nytimes";
 import type { Completion, GlobalStats, Stats } from "@/core/functions/stats";
-import { Header } from "@/components/Navigation/Header";
 import { Board } from "@/components/Game/Board";
 import { Keyboard } from "@/components/Game/Keyboard";
 import { Toasts } from "@/components/UI/Toasts";
@@ -13,12 +12,11 @@ import { LoginModal } from "@/components/Modals/LoginModal";
 import { useLivePlayers, useReportTyping } from "@/core/hooks/useLive";
 import { LivePlayers } from "@/components/Live/LivePlayers";
 import { useMediaQuery } from "@/core/hooks/useMediaQuery";
-import type { SidebarId } from "@/components/Navigation/sidebarItems";
-import { Sidebar } from "@/components/Navigation/Sidebar";
-import { SidebarPanel } from "@/components/Navigation/SidebarPanel";
+import type { PanelId, SidebarId } from "@/components/Navigation/sidebarItems";
 import { AppShell } from "@/components/Navigation/AppShell";
 import { useNotes } from "@/core/hooks/useNotes";
 import { NotesPanel } from "@/components/Notes/NotesPanel";
+import { AccountModal } from "@/components/Modals/AccountModal";
 
 /** Shape of GET /api/game. The server reads the session cookie and fills in the user's parts. */
 export type GameData = {
@@ -30,7 +28,7 @@ export type GameData = {
   globalStats: GlobalStats,
 };
 
-type ModalName = "login" | "help" | "stats" | null;
+type ModalName = "login" | "help" | "stats" | "account" | null;
 
 /** Loads today's puzzle plus the user's session-dependent state, then hands off to the game. */
 export function Game() {
@@ -66,8 +64,12 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats }
   const [modal, setModal] = useState<ModalName>(signedIn ? null : "login");
 
   // One open panel at a time: opening Notes replaces Live Players, clicking the open one closes it.
-  const [panel, setPanel] = useState<SidebarId | null>(null);
-  const togglePanel = (id: SidebarId) => setPanel((current) => (current === id ? null : id));
+  const [panel, setPanel] = useState<PanelId | null>(null);
+  const togglePanel = (id: PanelId) => setPanel((current) => (current === id ? null : id));
+
+  // Account is always a modal, and opening it leaves any open panel alone.
+  const selectSidebar = (id: SidebarId) => (id === "account" ? setModal("account") : togglePanel(id));
+
   const desktop = useMediaQuery("(min-width: 768px)");
   const notes = useNotes(signedIn);
   
@@ -123,8 +125,9 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats }
         signedIn={signedIn}
         onHelp={() => setModal("help")}
         onStats={() => setModal("stats")}
+        active={modal === "account" ? "account" : panel}
+        onSelect={selectSidebar}
         panel={panel}
-        onTogglePanel={togglePanel}
         onClosePanel={() => setPanel(null)}
         desktop={desktop}
         renderPanel={renderPanel}
@@ -152,6 +155,7 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats }
         guessCount={game.guesses.length}
         onShare={share}
       />
+      <AccountModal open={modal === "account"} onClose={() => setModal(null)} />
     </>
   );
 }

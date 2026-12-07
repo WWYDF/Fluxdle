@@ -17,3 +17,8 @@ export const LiveTypingSchema = v.object({
 export const WriteNoteSchema = v.object({
   note: v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(2048))),
 });
+
+export const UpdateAccountSchema = v.object({
+  // null (or empty, which the client sends as null) unlinks the account from a server
+  serverId: v.nullable(v.pipe(v.string(), v.trim(), v.regex(/^[\w-]{1,64}$/, "That doesn't look like a server ID"))),
+})

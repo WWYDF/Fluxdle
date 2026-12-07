@@ -3,6 +3,8 @@ import { appLogger } from "@/core/plugins/logger";
 import { parseBody } from "@/core/plugins/parser";
 import { prisma } from "@/core/plugins/prisma";
 import type { BunRequest } from "bun";
+import { UpdateAccountSchema } from "./schemas";
+import { HttpError } from "@/core/functions/utilities";
 
 const logger = appLogger("Auth");
 const API = Bun.env.FLUXER_API_URL!;
@@ -141,8 +143,29 @@ export const authRoutes = {
       const session = await getSession(req);
       if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-      const { fluxerId, username, descriminator, avatarUrl } = session.user;
-      return Response.json({ id: fluxerId, username, descriminator, avatarUrl });
-    }
+      const { fluxerId, username, descriminator, avatarUrl, serverId, createdAt } = session.user;
+      return Response.json({ id: fluxerId, username, descriminator, avatarUrl, serverId, createdAt });
+    },
+
+    async PATCH(req: BunRequest<"/api/auth/me">) {
+      const session = await getSession(req);
+      if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+      const { serverId } = await parseBody(req, UpdateAccountSchema);
+      if (serverId) {
+        const server = await prisma.server.findUnique({ where: { id: serverId }, select: { id: true } });
+        if (!server) throw new HttpError(404, "No server with that ID has registered the bot.");
+      }
+
+      const user = await prisma.user.update({ where: { fluxerId: session.userId }, data: { serverId } });
+      return Response.json({
+        id: user.fluxerId,
+        username: user.username,
+        descriminator: user.descriminator,
+        avatarUrl: user.avatarUrl,
+        serverId: user.serverId,
+        createdAt: user.createdAt,
+      });
+    },
   },
 }
