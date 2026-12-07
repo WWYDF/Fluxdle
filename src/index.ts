@@ -7,6 +7,7 @@ import { gameRoutes } from "./api/game";
 import { HttpError } from "./core/functions/utilities";
 import { ensureTodayAndTmrw } from "./core/functions/nytimes";
 import { fluxerBot } from "./core/bot/bot";
+import { notesRoutes } from "./api/notes";
 
 const logger = appLogger('Server');
 
@@ -31,7 +32,8 @@ async function main() {
       // Serve index.html for all unmatched routes.
       "/*": index,
       ...authRoutes,
-      ...gameRoutes
+      ...gameRoutes,
+      ...notesRoutes,
     },
 
     error(err) {

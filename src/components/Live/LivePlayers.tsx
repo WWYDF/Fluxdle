@@ -27,7 +27,7 @@ export function LivePlayers({ players }: { players: LivePlayer[] }) {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
-            className="flex items-center gap-3 rounded-xl border border-zinc-600 p-3 shadow-lg"
+            className="flex items-center gap-3 rounded-xl border border-zinc-800 p-3 shadow-lg"
             aria-label={`${player.username}: ${describe(player)}`}
           >
             {/* min-w-0 lets a long username truncate instead of pushing the board out of the card. */}

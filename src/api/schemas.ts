@@ -13,3 +13,7 @@ export const LiveTypingSchema = v.object({
   day: v.pipe(v.number(), v.integer(), v.minValue(0)),
   typing: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(WORD_LENGTH)),
 });
+
+export const WriteNoteSchema = v.object({
+  note: v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(2048))),
+});

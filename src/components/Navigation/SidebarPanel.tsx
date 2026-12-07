@@ -43,7 +43,7 @@ export function SidebarPanel({ open, desktop, onClose, render }: SidebarPanelPro
           {/* Fixed inner width so content doesn't reflow while the outer width animates. */}
           <div style={{ width }} className="flex h-full flex-col">
             <h2 className="shrink-0 px-4 pt-4 pb-2 font-serif text-xl font-bold">{title}</h2>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">{render(shown)}</div>
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4">{render(shown)}</div>
           </div>
         </motion.aside>
       )}

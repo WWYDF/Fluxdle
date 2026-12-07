@@ -17,6 +17,8 @@ import type { SidebarId } from "@/components/Navigation/sidebarItems";
 import { Sidebar } from "@/components/Navigation/Sidebar";
 import { SidebarPanel } from "@/components/Navigation/SidebarPanel";
 import { AppShell } from "@/components/Navigation/AppShell";
+import { useNotes } from "@/core/hooks/useNotes";
+import { NotesPanel } from "@/components/Notes/NotesPanel";
 
 /** Shape of GET /api/game. The server reads the session cookie and fills in the user's parts. */
 export type GameData = {
@@ -67,6 +69,7 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats }
   const [panel, setPanel] = useState<SidebarId | null>(null);
   const togglePanel = (id: SidebarId) => setPanel((current) => (current === id ? null : id));
   const desktop = useMediaQuery("(min-width: 768px)");
+  const notes = useNotes(signedIn);
   
 
   const game = useWordle(wordle, {
@@ -107,7 +110,8 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats }
         if (livePlayers.length === 0) return <p className="text-sm text-muted">Nobody else has started yet.</p>;
         return <LivePlayers players={livePlayers} />;
       case "notes":
-        return <p className="text-sm text-muted">Notes are coming soon.</p>;
+        if (!signedIn) return <p className="text-sm text-muted">Sign in to keep notes.</p>;
+        return <NotesPanel {...notes} />;
       case "account":
         return null;
     }
