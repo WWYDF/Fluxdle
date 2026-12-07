@@ -41,8 +41,8 @@ export const gameRoutes = {
 
       const saveGuess = prisma.completions.upsert({
         where: { userId_day: { userId: session.userId, day } },
-        create: { userId: session.userId, day, word: solution, guesses, finished, won: finished ? won : null },
-        update: { guesses, finished, won: finished ? won : null },
+        create: { userId: session.userId, day, word: solution, guesses, finished, won: finished ? won : null, serverId: session.user.serverId },
+        update: { guesses, finished, won: finished ? won : null, serverId: session.user.serverId },
       });
 
       // (live updates section)

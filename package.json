@@ -12,6 +12,7 @@
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
     "@prisma/client": "6",
+    "@vercel/og": "^1.0.3",
     "bcryptjs": "^3.0.3",
     "bun-plugin-tailwind": "^0.1.2",
     "chalk": "4",

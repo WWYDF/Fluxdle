@@ -41,7 +41,7 @@ async function register(client: Client, message: Message) {
 
   await prisma.server.create({ data: { id: guildId, addedById: message.author.id, channelId: message.channel_id } });
   logger.info(`Registered server ${guildId} (by ${message.author.id})`);
-  await client.replyTo(message, "Registered! Members can now play and their results will count for this server.");
+  await client.replyTo(message, `Registered! Members can now play and their results will count for this server. Just type "<@${client.user.id}> play" to play.`);
 }
 
 async function play(client: Client, message: Message) {
