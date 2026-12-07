@@ -7,7 +7,7 @@ import { HttpError } from "@/core/functions/utilities";
 import { validGuess } from "@/core/wordlist";
 import { MAX_GUESSES } from "@/core/wordle";
 import { getTodaysWordle } from "@/core/functions/nytimes";
-import { getGlobalStats, getUserStats, incrementGamesPlayed, refreshWinRate } from "@/core/functions/stats";
+import { getGlobalStats, getServerStats, getUserStats, incrementGamesPlayed, refreshWinRate } from "@/core/functions/stats";
 import { queueReportCard } from "@/core/functions/reportCard";
 import { connectLive, disconnectLive, getLivePlayers, publishGuess, publishTyping, subscribeLive, type LiveEvent } from "@/core/functions/live";
 import { appLogger } from "@/core/plugins/logger";
@@ -46,7 +46,7 @@ export const gameRoutes = {
       const saveGuess = prisma.completions.upsert({
         where: { userId_day: { userId: session.userId, day } },
         create: { userId: session.userId, day, word: solution, guesses, finished, won: finished ? won : null, serverId: session.user.serverId },
-        update: { guesses, finished, won: finished ? won : null, serverId: session.user.serverId },
+        update: { guesses, finished, won: finished ? won : null, serverId: session.user.serverId, finishedAt: new Date() },
       });
 
       // Live Updates
@@ -87,13 +87,13 @@ export const gameRoutes = {
       broadcast();
       await refreshWinRate();
 
-      // add server to this later
-      const [userStats, globalStats] = await Promise.all([
+      const [userStats, globalStats, serverStats] = await Promise.all([
         getUserStats(session.userId, day),
         getGlobalStats(),
+        serverId ? getServerStats(serverId, day) : null,
       ]);
       
-      return Response.json({ userStats, globalStats });
+      return Response.json({ userStats, globalStats, serverStats });
     }
   },
 
@@ -105,7 +105,7 @@ export const gameRoutes = {
 
       const session = await getSession(req);
       const globalStats = await getGlobalStats();
-      if (!session) return Response.json({ wordle, signedIn: false, serverId: null, completion: null, stats: null, globalStats, hiddenUserIds: [] });
+      if (!session) return Response.json({ wordle, signedIn: false, serverId: null, completion: null, stats: null, globalStats, serverStats: null, hiddenUserIds: [] });
 
       const userStats = await getUserStats(session.userId, wordle.days_since_launch);
       const completion = await prisma.completions.findUnique({
@@ -117,6 +117,8 @@ export const gameRoutes = {
         select: { hiddenUserId: true },
       });
 
+      const serverStats = session.user.serverId ? await getServerStats(session.user.serverId, wordle.days_since_launch) : null;
+
       return Response.json({
         wordle,
         signedIn: true,
@@ -124,6 +126,7 @@ export const gameRoutes = {
         completion,
         stats: userStats,
         globalStats,
+        serverStats,
         hiddenUserIds: hidden.map((h) => h.hiddenUserId),
       });
     }

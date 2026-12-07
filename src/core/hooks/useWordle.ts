@@ -33,11 +33,13 @@ type Options = {
   onComplete?: () => void;
   /** Stops physical keyboard input, e.g. while a modal is open. */
   inputDisabled?: boolean;
+  /** Null when the user isn't linked to a server */
+  initialServerStats: GlobalStats | null;
 };
 
 export function useWordle(
   wordle: Wordle,
-  { completion, initialStats, initialGlobalStats, onComplete, inputDisabled }: Options,
+  { completion, initialStats, initialGlobalStats, initialServerStats, onComplete, inputDisabled }: Options,
 ) {
   const solution = wordle.solution.toLowerCase();
   const day = wordle.days_since_launch;
@@ -49,6 +51,7 @@ export function useWordle(
   );
   const [stats, setStats] = useState<Stats>(initialStats ?? EMPTY_STATS);
   const [globalStats, setGlobalStats] = useState<GlobalStats>(initialGlobalStats);
+  const [serverStats, setServerStats] = useState<GlobalStats | null>(initialServerStats);
   const isNewPlayer = !completion && (initialStats?.played ?? 0) === 0;
 
   const [revealing, setRevealing] = useState(false);
@@ -117,11 +120,12 @@ export function useWordle(
         });
         if (!res.ok) throw new Error(`Saving guess failed: ${res.status}`);
         // Both are only sent once the game is finished.
-        return (await res.json()) as { userStats?: Stats | null; globalStats?: GlobalStats | null };
+        return (await res.json()) as { userStats?: Stats | null; globalStats?: GlobalStats | null; serverStats?: GlobalStats | null; };
       })
-      .then(({ userStats, globalStats: global }) => {
+      .then(({ userStats, globalStats: global, serverStats: server }) => {
         if (userStats) setStats(userStats);
         if (global) setGlobalStats(global);
+        if (server) setServerStats(server);
       })
       .catch(() => showToast("Couldn't save your guess. Try refreshing.", 3000));
 
@@ -171,6 +175,7 @@ export function useWordle(
     status,
     stats,
     globalStats,
+    serverStats,
     isNewPlayer,
     shakeKey,
     bounceRow,

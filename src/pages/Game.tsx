@@ -27,6 +27,7 @@ export type GameData = {
   completion: Completion | null,
   stats: Stats | null,
   globalStats: GlobalStats,
+  serverStats: GlobalStats | null,
   hiddenUserIds: string[],
 };
 
@@ -62,7 +63,7 @@ export function Game() {
   return <GameView {...data} />;
 }
 
-function GameView({ wordle, signedIn, serverId, completion, stats, globalStats, hiddenUserIds }: GameData) {
+function GameView({ wordle, signedIn, serverId, completion, stats, globalStats, serverStats, hiddenUserIds }: GameData) {
   const [modal, setModal] = useState<ModalName>(signedIn ? null : "login");
 
   // One open panel at a time: opening Notes replaces Live Players, clicking the open one closes it.
@@ -81,6 +82,7 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats, 
     completion,
     initialStats: stats,
     initialGlobalStats: globalStats,
+    initialServerStats: serverStats,
     onComplete: () => setModal("stats"),
     // On mobile the panel is a modal, so typing behind it should be blocked too.
     inputDisabled: modal !== null || (!desktop && panel !== null),
@@ -154,6 +156,7 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats, 
         onClose={() => setModal(null)}
         stats={game.stats}
         globalStats={game.globalStats}
+        serverStats={game.serverStats}
         status={game.status}
         guessCount={game.guesses.length}
         onShare={share}

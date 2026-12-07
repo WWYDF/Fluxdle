@@ -24,7 +24,8 @@ model Completions {
   serverId            String?
   server              Server?             @relation(fields: [serverId], references: [id])
 
-  createdAt           DateTime            @default(now())
+  startedAt           DateTime            @default(now())
+  finishedAt          DateTime?
 
   @@id([userId, day])
 }
@@ -114,22 +115,10 @@ model Server {
 
   members             User[]
   completions         Completions[]
-  stats               ServerStats[]
   reportCards         ReportCard[]
 
   lastPlayed          DateTime            @default(now())
   createdAt           DateTime            @default(now())
-}
-
-model ServerStats {
-  serverId            String              @id
-  server              Server              @relation(fields: [serverId], references: [id], onDelete: Cascade)
-  streak              Int                 @default(0)
-  bestStreak          Int                 @default(0)
-  lastPlayed          DateTime            @default(now())
-  daysPlayed          Int                 @default(0)
-  gamesPlayed         Int                 @default(0)
-  winRate             Int                 @default(0)
 }
 
 // Personal notes for each user

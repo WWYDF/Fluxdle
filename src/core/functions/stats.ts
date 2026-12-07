@@ -62,10 +62,24 @@ export async function refreshWinRate() {
   });
 }
 
+/** Streaks over a sorted list of distinct days. The current streak only counts if the latest day is today or yesterday. */
+function dayStreaks(days: number[], today: number) {
+  let run = 0;
+  let bestStreak = 0;
+  let prev: number | undefined;
+  for (const day of days) {
+    run = prev !== undefined && day === prev + 1 ? run + 1 : 1;
+    bestStreak = Math.max(bestStreak, run);
+    prev = day;
+  }
+  const last = days.at(-1);
+  return { streak: last !== undefined && today - last <= 1 ? run : 0, bestStreak };
+}
+
 /**
- * Runs when a new day's word is first fetched. Day-based stats are recomputed
- * from every past day with at least one finished game, so a day nobody visited
- * the site is still handled correctly, and running twice is harmless.
+ * Runs when a new day's word is first fetched.
+ * Day-based stats are recomputed from every past day with at least one finished game,
+ * so a day nobody visited the site is still handled correctly, and running twice is harmless.
  */
 export async function rolloverGlobalStats(today: number) {
   const days = (
@@ -77,16 +91,7 @@ export async function rolloverGlobalStats(today: number) {
     })
   ).map((c) => c.day);
 
-  let run = 0;
-  let bestStreak = 0;
-  let prev: number | undefined;
-  for (const day of days) {
-    run = prev !== undefined && day === prev + 1 ? run + 1 : 1;
-    bestStreak = Math.max(bestStreak, run);
-    prev = day;
-  }
-  // The streak is only alive if someone finished yesterday's puzzle.
-  const streak = days.at(-1) === today - 1 ? run : 0;
+  const { streak, bestStreak } = dayStreaks(days, today);
 
   const data = { daysPlayed: days.length, streak, bestStreak };
   await prisma.globalStats.upsert({
@@ -126,4 +131,25 @@ export async function getUserStats(userId: string, today: number) {
     maxStreak: user?.bestStreak ?? 0,
     distribution,
   }
+}
+
+/** Same shape as GlobalStats, but counted live from one server's finished games. */
+export async function getServerStats(serverId: string, today: number): Promise<GlobalStats> {
+  const finished = await prisma.completions.findMany({
+    where: { serverId, finished: true },
+    select: { day: true, won: true, finishedAt: true, startedAt: true },
+    orderBy: { day: 'asc' },
+  });
+
+  const wins = finished.filter((c) => c.won).length;
+  const days = [...new Set(finished.map((c) => c.day))];
+  const latest = finished.reduce<Date | null>((max, c) => (!max || c.startedAt > max ? c.startedAt : max), null);
+
+  return {
+    gamesPlayed: finished.length,
+    winRate: finished.length ? Math.round((wins / finished.length) * 100) : 0,
+    daysPlayed: days.length,
+    ...dayStreaks(days, today),
+    lastPlayed: latest?.toISOString() ?? null,
+  };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { formatDistanceToNow, parseISO } from "date-fns";
 import { ShareNetworkIcon } from "@phosphor-icons/react";
@@ -10,10 +10,11 @@ import { Countdown } from "@/components/Countdown";
 import type { GlobalStats, Stats } from "@/core/functions/stats";
 import { Tabs } from "../UI/Tabs";
 
-type Tab = "personal" | "global";
+type Tab = "personal" | "server" | "global";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "personal", label: "Personal Stats" },
+  { id: "server", label: "Server Stats" },
   { id: "global", label: "Global Stats" },
 ];
 
@@ -22,6 +23,8 @@ type StatsModalProps = {
   onClose: () => void;
   stats: Stats;
   globalStats: GlobalStats;
+  /** Null when the user isn't linked to a server. */
+  serverStats: GlobalStats | null;
   status: GameStatus;
   /** Number of guesses used today, highlighted in the distribution when won. */
   guessCount: number;
@@ -32,12 +35,21 @@ export function StatsModal({
   open,
   onClose,
   stats,
+  serverStats,
   globalStats,
   status,
   guessCount,
   onShare,
 }: StatsModalProps) {
   const [tab, setTab] = useState<Tab>("personal");
+  // Slide in from whichever side the new tab is on.
+  const index = TABS.findIndex((t) => t.id === tab);
+  const prevIndex = useRef(index);
+  const direction = index >= prevIndex.current ? 1 : -1;
+
+  useEffect(() => {
+    prevIndex.current = index;
+  }, [index]);
 
   return (
     <Modal open={open} onClose={onClose} title="Statistics">
@@ -46,15 +58,20 @@ export function StatsModal({
       <motion.div
         key={tab}
         role="tabpanel"
-        initial={{ opacity: 0, x: tab === "personal" ? -12 : 12 }}
+        initial={{ opacity: 0, x: 12 * direction }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.2 }}
       >
-        {tab === "personal" ? (
-          <PersonalStats stats={stats} status={status} guessCount={guessCount} />
-        ) : (
-          <GlobalStatsPanel stats={globalStats} />
-        )}
+        {tab === "personal" && <PersonalStats stats={stats} status={status} guessCount={guessCount} />}
+        {tab === "server" &&
+          (serverStats ? (
+            <GroupStatsPanel stats={serverStats} />
+          ) : (
+            <p className="mb-6 text-center text-sm text-muted">
+              You're not linked to a server. Join through a server's link, or set one in Account.
+            </p>
+          ))}
+        {tab === "global" && <GroupStatsPanel stats={globalStats} />}
       </motion.div>
 
       {status !== "playing" && (
@@ -153,7 +170,7 @@ function PersonalStats({
   );
 }
 
-function GlobalStatsPanel({ stats }: { stats: GlobalStats }) {
+function GroupStatsPanel({ stats }: { stats: GlobalStats }) {
   return (
     <>
       <StatGrid
