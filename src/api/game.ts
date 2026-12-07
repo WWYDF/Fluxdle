@@ -105,14 +105,14 @@ export const gameRoutes = {
 
       const session = await getSession(req);
       const globalStats = await getGlobalStats();
-      if (!session) return Response.json({ wordle, signedIn: false, completion: null, stats: null, globalStats });
+      if (!session) return Response.json({ wordle, signedIn: false, serverId: null, completion: null, stats: null, globalStats });
 
       const userStats = await getUserStats(session.userId, wordle.days_since_launch);
       const completion = await prisma.completions.findUnique({
         where: { userId_day: { userId: session.userId, day: wordle.days_since_launch } }
       });
 
-      return Response.json({ wordle, signedIn: true, completion, stats: userStats, globalStats })
+      return Response.json({ wordle, signedIn: true, serverId: session.user.serverId, completion, stats: userStats, globalStats })
     }
   },
 

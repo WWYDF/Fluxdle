@@ -10,14 +10,17 @@ import { Toasts } from "@/components/UI/Toasts";
 import { HelpModal } from "@/components/Modals/HelpModal";
 import { StatsModal } from "@/components/Modals/StatsModal";
 import { LoginModal } from "@/components/Modals/LoginModal";
+import { useLivePlayers, useReportTyping } from "@/core/hooks/useLive";
+import { LivePlayers } from "@/components/Live/LivePlayers";
 
 /** Shape of GET /api/game. The server reads the session cookie and fills in the user's parts. */
 export type GameData = {
-  wordle: Wordle;
-  signedIn: boolean;
-  completion: Completion | null;
-  stats: Stats | null;
-  globalStats: GlobalStats;
+  wordle: Wordle,
+  signedIn: boolean,
+  serverId: string | null,
+  completion: Completion | null,
+  stats: Stats | null,
+  globalStats: GlobalStats,
 };
 
 type ModalName = "login" | "help" | "stats" | null;
@@ -52,7 +55,7 @@ export function Game() {
   return <GameView {...data} />;
 }
 
-function GameView({ wordle, signedIn, completion, stats, globalStats }: GameData) {
+function GameView({ wordle, signedIn, serverId, completion, stats, globalStats }: GameData) {
   const [modal, setModal] = useState<ModalName>(signedIn ? null : "login");
 
   const game = useWordle(wordle, {
@@ -62,6 +65,11 @@ function GameView({ wordle, signedIn, completion, stats, globalStats }: GameData
     onComplete: () => setModal("stats"),
     inputDisabled: modal !== null,
   });
+
+  // Live boards are per server, so there's nothing to show or report without one.
+  const live = signedIn && serverId !== null;
+  const livePlayers = useLivePlayers(live);
+  useReportTyping(wordle.days_since_launch, game.current.length, live && game.status === "playing");
 
   // First visit: show how to play. Coming back to a finished game: show the stats.
   useEffect(() => {
@@ -85,6 +93,7 @@ function GameView({ wordle, signedIn, completion, stats, globalStats }: GameData
       <Header signedIn={signedIn} onHelp={() => setModal("help")} onStats={() => setModal("stats")} />
 
       <main className="flex min-h-0 flex-1 flex-col">
+        <LivePlayers players={livePlayers} />
         <Board
           guesses={game.guesses}
           current={game.current}
