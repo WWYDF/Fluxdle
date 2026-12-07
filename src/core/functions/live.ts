@@ -6,6 +6,7 @@ import { evaluateGuess, type LetterState } from "../wordle";
 
 // Only colours and counts are shared (never letters)
 export type LivePlayer = {
+  id: string, // Fluxer user ID: what hiddenuser stores
   username: string, // unique, so it doubles as the key
   avatarUrl: string | null,
   rows: LetterState[][], // one entry per submitted guess
@@ -58,6 +59,7 @@ async function getRoom(serverId: string, day: number): Promise<Room> {
           // Anything that arrived while seeding is newer than the database copy.
           if (created.players.has(c.userId)) continue;
           created.players.set(c.userId, {
+            id: c.userId,
             username: c.user.username,
             avatarUrl: c.user.avatarUrl,
             rows: c.guesses.map((guess) => evaluateGuess(guess, c.word)),
@@ -92,7 +94,7 @@ async function getPlayer(room: Room, userId: string): Promise<LivePlayer | null>
 
   // Another update may have added them while we awaited.
   if (!room.players.has(userId)) {
-    room.players.set(userId, { ...user, rows: [], typing: 0, finished: false, won: null });
+    room.players.set(userId, { id: userId, ...user, rows: [], typing: 0, finished: false, won: null });
   }
   return room.players.get(userId)!;
 }

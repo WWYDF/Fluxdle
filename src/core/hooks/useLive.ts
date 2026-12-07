@@ -22,7 +22,7 @@ export function useLivePlayers(enabled: boolean) {
 
       const { player } = event;
       setPlayers((current) => {
-        const i = current.findIndex((p) => p.username === player.username);
+        const i = current.findIndex((p) => p.id === player.id);
         if (i === -1) return [...current, player];
         const next = [...current];
         next[i] = player;

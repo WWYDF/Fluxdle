@@ -42,6 +42,7 @@ model User {
   currentStreak       Int                 @default(0)
   bestStreak          Int                 @default(0)
   notes               Note?
+  hiddenUsers         HiddenUser[]
 
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @default(now()) @updatedAt
@@ -58,6 +59,18 @@ model Session {
   createdAt           DateTime            @default(now())
 
   @@index([userId])
+}
+
+// Users can choose not to see this user's guesses on LivePlayers
+model HiddenUser {
+  hiddenUserId        String
+  hiddenById          String
+
+  owner               User                @relation(fields: [hiddenById], references: [fluxerId], onDelete: Cascade)
+
+  createdAt           DateTime            @default(now())
+
+  @@id([hiddenById, hiddenUserId])
 }
 
 model CachedWords {

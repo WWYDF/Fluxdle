@@ -8,6 +8,7 @@ import { HttpError } from "./core/functions/utilities";
 import { ensureTodayAndTmrw } from "./core/functions/nytimes";
 import { fluxerBot } from "./core/bot/bot";
 import { notesRoutes } from "./api/notes";
+import { hiddenRoutes } from "./api/hidden";
 
 const logger = appLogger('Server');
 
@@ -34,6 +35,7 @@ async function main() {
       ...authRoutes,
       ...gameRoutes,
       ...notesRoutes,
+      ...hiddenRoutes, // for hidden users, not private routes lol
     },
 
     error(err) {

@@ -17,6 +17,7 @@ import { AppShell } from "@/components/Navigation/AppShell";
 import { useNotes } from "@/core/hooks/useNotes";
 import { NotesPanel } from "@/components/Notes/NotesPanel";
 import { AccountModal } from "@/components/Modals/AccountModal";
+import { useHiddenUsers } from "@/core/hooks/useHiddenUsers";
 
 /** Shape of GET /api/game. The server reads the session cookie and fills in the user's parts. */
 export type GameData = {
@@ -26,6 +27,7 @@ export type GameData = {
   completion: Completion | null,
   stats: Stats | null,
   globalStats: GlobalStats,
+  hiddenUserIds: string[],
 };
 
 type ModalName = "login" | "help" | "stats" | "account" | null;
@@ -60,7 +62,7 @@ export function Game() {
   return <GameView {...data} />;
 }
 
-function GameView({ wordle, signedIn, serverId, completion, stats, globalStats }: GameData) {
+function GameView({ wordle, signedIn, serverId, completion, stats, globalStats, hiddenUserIds }: GameData) {
   const [modal, setModal] = useState<ModalName>(signedIn ? null : "login");
 
   // One open panel at a time: opening Notes replaces Live Players, clicking the open one closes it.
@@ -72,6 +74,7 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats }
 
   const desktop = useMediaQuery("(min-width: 768px)");
   const notes = useNotes(signedIn);
+  const hiddenUsers = useHiddenUsers(hiddenUserIds);
   
 
   const game = useWordle(wordle, {
@@ -110,7 +113,7 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats }
       case "live":
         if (!live) return <p className="text-sm text-muted">Join through a server's link to see who else is playing.</p>;
         if (livePlayers.length === 0) return <p className="text-sm text-muted">Nobody else has started yet.</p>;
-        return <LivePlayers players={livePlayers} />;
+        return <LivePlayers players={livePlayers} hidden={hiddenUsers.hidden} onToggleHidden={hiddenUsers.toggle} />;
       case "notes":
         if (!signedIn) return <p className="text-sm text-muted">Sign in to keep notes.</p>;
         return <NotesPanel {...notes} />;
