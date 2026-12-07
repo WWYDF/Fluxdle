@@ -1,6 +1,6 @@
 import { Client, GatewayIntents } from "fluxer.ts";
 import { appLogger } from "../plugins/logger";
-import { prisma } from "../plugins/prisma";
+import { onMessage } from "./message";
 
 const logger = appLogger("Bot");
 
@@ -10,18 +10,16 @@ const g = globalThis as { fluxerBot?: Client };
 export async function fluxerBot() {
   if (g.fluxerBot) return g.fluxerBot;
 
-  const client = new Client({ intents: GatewayIntents.Guilds | GatewayIntents.GuildMessages });
+  const client = new Client({
+    intents: GatewayIntents.Guilds | GatewayIntents.GuildMessages | GatewayIntents.MessageContent,
+  });
   g.fluxerBot = client;
 
   client.on("ready", (user, guilds) => logger.info(`Connected as ${user.username} in ${guilds.length} servers!`));
 
-  // Fires when the bot joins a server
-  client.on("guildCreate", async (guild) => {
-    await prisma.server.upsert({
-      where: { id: guild.id },
-      create: { id: guild.id, addedById: "?" },
-      update: {},
-    });
+  // Servers are added with "@bot register" (see message.ts), which records who registered them.
+  client.on("messageCreate", (message) => {
+    onMessage(client, message).catch((e) => logger.error("Message handler failed", e));
   });
 
   await client.login(Bun.env.FLUXER_BOT_TOKEN!);

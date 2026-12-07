@@ -90,6 +90,7 @@ model GlobalStats {
 
 model Server {
   id                  String              @id // Fluxer ServerID
+  channelId           String              // The channelID the bot sends msgs to
   addedById           String              // UserID who added the bot
 
   members             User[]

@@ -18,6 +18,7 @@ async function main() {
     !Bun.env.FLUXER_REDIRECT_URI ||
     !Bun.env.FLUXER_BOT_TOKEN ||
     !Bun.env.FLUXER_MEDIA_URL ||
+    !Bun.env.BUN_PUBLIC_SITE_URL ||
     !Bun.env.DATABASE_URL
   ) {
     logger.error(`Some required environment variables are not setup! Please review .env or .env.example!`);
