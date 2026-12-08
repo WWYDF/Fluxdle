@@ -18,7 +18,7 @@ export function Keyboard({ onKey, keyStates }: KeyboardProps) {
     ));
 
   return (
-    <div className="mx-auto flex w-full max-w-125 flex-col gap-2 px-2 pb-6 md:pb-10" aria-label="Keyboard">
+    <div className="mx-auto flex w-full max-w-125 flex-col gap-2 px-2 pb-2 md:pb-6" aria-label="Keyboard">
       <div className="flex gap-1.5">{letterKeys(ROWS[0])}</div>
       <div className="flex gap-1.5">
         <div className="flex-[0.5]" />
@@ -34,7 +34,7 @@ export function Keyboard({ onKey, keyStates }: KeyboardProps) {
       </div>
       {/* Padding only: lets you line letters up, but a guess with spaces can't be submitted. */}
       <div className="flex gap-1.5">
-        <Key value=" " wide label="Space" onPress={onKey}>
+        <Key value=" " wide label="Space" onPress={onKey} halfHeight >
           Space
         </Key>
       </div>

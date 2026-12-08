@@ -18,9 +18,10 @@ type KeyProps = {
   wide?: boolean;
   label?: string;
   children?: ReactNode;
+  halfHeight?: boolean;
 };
 
-export function Key({ value, onPress, state, wide = false, label, children }: KeyProps) {
+export function Key({ value, onPress, state, wide = false, label, children, halfHeight = false }: KeyProps) {
   return (
     <motion.button
       type="button"
@@ -29,9 +30,9 @@ export function Key({ value, onPress, state, wide = false, label, children }: Ke
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => onPress(value)}
       aria-label={label ?? value}
-      className={`flex h-14 cursor-pointer select-none items-center justify-center rounded font-bold uppercase transition-colors ${
+      className={`flex cursor-pointer select-none items-center justify-center rounded font-bold uppercase transition-colors ${
         wide ? "flex-[1.5] text-xs" : "flex-1 text-xl"
-      } ${STATE_CLASSES[state ?? "unused"]}`}
+      } ${STATE_CLASSES[state ?? "unused"]} ${halfHeight ? 'h-10' : 'h-14'} `}
     >
       {children ?? value}
     </motion.button>

@@ -22,7 +22,7 @@ export function NotesPanel({ loaded, draft, setDraft, dirty, saving, error, save
         maxLength={maxLength}
         placeholder="Favorite openers..."
         aria-label="Notes"
-        className="min-h-0 flex-1 resize-none rounded-lg bg-transparent p-3 text-sm outline-none placeholder:text-muted"
+        className="min-h-0 flex-1 resize-none rounded-lg bg-transparent p-3 text-base md:text-sm outline-none placeholder:text-muted"
       />
 
       {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
