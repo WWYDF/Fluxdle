@@ -5,6 +5,7 @@ import { prisma } from "@/core/plugins/prisma";
 import type { BunRequest } from "bun";
 import { UpdateAccountSchema } from "./schemas";
 import { HttpError } from "@/core/functions/utilities";
+import { removeLivePlayer } from "@/core/functions/live";
 
 const logger = appLogger("Auth");
 const API = Bun.env.FLUXER_API_URL!;
@@ -167,5 +168,19 @@ export const authRoutes = {
         createdAt: user.createdAt,
       });
     },
+
+    async DELETE(req: BunRequest<"/api/auth/me">) {
+      const session = await getSession(req);
+      if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+      // We don't delete them from hiddenUser table so they stay hidden even if they re-create their account
+      await prisma.user.delete({ where: { fluxerId: session.userId } });
+
+      removeLivePlayer(session.userId);
+      await destroySession(req); // clears cookies for the user, logging them out
+      logger.info(`Deleted account ${session.userId}`);
+
+      return new Response(null, { status: 204 });
+    }
   },
 }

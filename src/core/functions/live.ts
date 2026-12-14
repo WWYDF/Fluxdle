@@ -170,6 +170,14 @@ export function disconnectLive(serverId: string, day: number, userId: string) {
   if (room && player && player.typing > 0) update(room, userId, { typing: 0 });
 }
 
+/** For account deletion: forget the user in every room, so newly opened boards no longer list them. */
+export function removeLivePlayer(userId: string) {
+  for (const room of hub.rooms.values()) room.players.delete(userId);
+  for (const key of hub.connections.keys()) {
+    if (key.endsWith(`|${userId}`)) hub.connections.delete(key);
+  }
+}
+
 /** For the midnight cron: forget rooms older than `oldestDay` (timezones keep yesterday's alive a while). */
 export function pruneLiveRooms(oldestDay: number) {
   for (const [key, room] of hub.rooms) {
