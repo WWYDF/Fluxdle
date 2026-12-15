@@ -40,7 +40,7 @@ export function LivePlayers({ players, hidden, onToggleHidden }: LivePlayersProp
               // Only border and shadow transition: motion drives transform and opacity itself.
               className={`group relative flex items-center gap-3 rounded-xl border p-3 transition-[border-color,box-shadow] duration-500 ${
                 player.online
-                  ? "border-green-500/20 shadow-[0_0_12px_-2px_rgb(34_197_94/0.35)]"
+                  ? "border-accent/80"
                   : "border-zinc-800 shadow-lg"
               }`}
               aria-label={`${player.username}${player.online ? " (online)" : ""}: ${isHidden ? "board hidden" : describe(player)}`}
