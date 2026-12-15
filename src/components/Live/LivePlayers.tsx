@@ -37,8 +37,13 @@ export function LivePlayers({ players, hidden, onToggleHidden }: LivePlayersProp
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
-              className="group relative flex items-center gap-3 rounded-xl border border-zinc-800 p-3 shadow-lg"
-              aria-label={`${player.username}: ${isHidden ? "board hidden" : describe(player)}`}
+              // Only border and shadow transition: motion drives transform and opacity itself.
+              className={`group relative flex items-center gap-3 rounded-xl border p-3 transition-[border-color,box-shadow] duration-500 ${
+                player.online
+                  ? "border-green-500/20 shadow-[0_0_12px_-2px_rgb(34_197_94/0.35)]"
+                  : "border-zinc-800 shadow-lg"
+              }`}
+              aria-label={`${player.username}${player.online ? " (online)" : ""}: ${isHidden ? "board hidden" : describe(player)}`}
             >
               {/* min-w-0 lets a long username truncate instead of pushing the board out of the card. */}
               <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5">

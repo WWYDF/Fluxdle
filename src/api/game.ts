@@ -159,7 +159,7 @@ export const gameRoutes = {
           });
 
           // Comment lines keep proxies from closing an idle connection
-          const ping = setInterval(() => controller.enqueue(encoder.encode(": ping\n\n")), 25_000);
+          const ping = setInterval(() => controller.enqueue(encoder.encode(": ping\n\n")), 15_000);
           connectLive(serverId, day, userId);
 
           let closed = false;

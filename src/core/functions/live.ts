@@ -13,6 +13,7 @@ export type LivePlayer = {
   typing: number, // letters typed in the next row
   finished: boolean,
   won: boolean | null,
+  online: boolean,
 }
 
 export type LiveEvent =
@@ -22,6 +23,8 @@ export type LiveEvent =
 type Listener = (userId: string, player: LivePlayer) => void;
 
 type Room = {
+  /** `${serverId}:${day}`, so a room can find its players' entries in hub.connections. */
+  key: string,
   day: number;
   /** Keyed by userId. Only players who have typed or guessed are in here. */
   players: Map<string, LivePlayer>;
@@ -41,6 +44,7 @@ const g = globalThis as typeof globalThis & { wordleLive?: Hub };
 const hub = (g.wordleLive ??= { rooms: new Map(), connections: new Map() });
 
 const roomKey = (serverId: string, day: number) => `${serverId}:${day}`;
+const isOnline = (room: Room, userId: string) => hub.connections.has(`${room.key}|${userId}`);
 
 /** Gets or creates a room, loading that server's boards for the day from the database once. */
 async function getRoom(serverId: string, day: number): Promise<Room> {
@@ -48,7 +52,7 @@ async function getRoom(serverId: string, day: number): Promise<Room> {
   let room = hub.rooms.get(key);
 
   if (!room) {
-    const created: Room = { day, players: new Map(), listeners: new Set(), seeding: Promise.resolve() };
+    const created: Room = { key, day, players: new Map(), listeners: new Set(), seeding: Promise.resolve() };
     created.seeding = prisma.completions
       .findMany({
         where: { day, serverId },
@@ -66,6 +70,7 @@ async function getRoom(serverId: string, day: number): Promise<Room> {
             typing: 0,
             finished: c.finished,
             won: c.won,
+            online: isOnline(created, c.userId),
           });
         }
       })
@@ -94,7 +99,15 @@ async function getPlayer(room: Room, userId: string): Promise<LivePlayer | null>
 
   // Another update may have added them while we awaited.
   if (!room.players.has(userId)) {
-    room.players.set(userId, { id: userId, ...user, rows: [], typing: 0, finished: false, won: null });
+    room.players.set(userId, {
+      id: userId,
+      ...user,
+      rows: [],
+      typing: 0,
+      finished: false,
+      won: null,
+      online: isOnline(room, userId),
+    });
   }
   return room.players.get(userId)!;
 }
@@ -150,12 +163,18 @@ export async function publishTyping(serverId: string, day: number, userId: strin
   update(room, userId, { typing });
 }
 
+/** When someone's first tab opens, mark them online for everyone watching. */
 export function connectLive(serverId: string, day: number, userId: string) {
   const key = `${roomKey(serverId, day)}|${userId}`;
-  hub.connections.set(key, (hub.connections.get(key) ?? 0) + 1);
+  const count = hub.connections.get(key) ?? 0;
+  hub.connections.set(key, count + 1);
+  if (count > 0) return; // already online in another tab
+
+  const room = hub.rooms.get(roomKey(serverId, day));
+  if (room?.players.has(userId)) update(room, userId, { online: true });
 }
 
-/** When someone's last tab closes, drop their half-typed row. */
+/** When someone's last tab closes, mark them offline and drop their half-typed row. */
 export function disconnectLive(serverId: string, day: number, userId: string) {
   const key = `${roomKey(serverId, day)}|${userId}`;
   const remaining = (hub.connections.get(key) ?? 1) - 1;
@@ -166,8 +185,7 @@ export function disconnectLive(serverId: string, day: number, userId: string) {
 
   hub.connections.delete(key);
   const room = hub.rooms.get(roomKey(serverId, day));
-  const player = room?.players.get(userId);
-  if (room && player && player.typing > 0) update(room, userId, { typing: 0 });
+  if (room?.players.has(userId)) update(room, userId, { online: false, typing: 0 });
 }
 
 /** For account deletion: forget the user in every room, so newly opened boards no longer list them. */
