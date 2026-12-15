@@ -69,7 +69,12 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats, 
 
   // One open panel at a time: opening Notes replaces Live Players, clicking the open one closes it.
   const [panel, setPanel] = useState<PanelId | null>(null);
-  const togglePanel = (id: PanelId) => setPanel((current) => (current === id ? null : id));
+  const togglePanel = (id: PanelId) => {
+    const next = panel === id ? null : id;
+    setPanel(next);
+    if (next) localStorage.setItem("panel", next);
+    else localStorage.removeItem("panel");
+  };
 
   // Account is always a modal, and opening it leaves any open panel alone.
   const selectSidebar = (id: SidebarId) => (id === "account" ? setModal("account") : togglePanel(id));
@@ -77,8 +82,8 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats, 
   const desktop = useMediaQuery("(min-width: 768px)");
   const notes = useNotes(signedIn);
   const hiddenUsers = useHiddenUsers(hiddenUserIds);
+  const savedPanel = localStorage.getItem("panel") as PanelId | null;
   
-
   const game = useWordle(wordle, {
     completion,
     initialStats: stats,
@@ -99,6 +104,7 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats, 
     if (!signedIn) return;
     if (game.isNewPlayer) setModal("help");
     else if (game.status !== "playing") setModal("stats");
+    if (savedPanel) setPanel(savedPanel); 
   }, []);
 
   async function share() {
