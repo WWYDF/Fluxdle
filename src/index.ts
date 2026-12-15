@@ -10,6 +10,7 @@ import { fluxerBot } from "./core/bot/bot";
 import { notesRoutes } from "./api/notes";
 import { hiddenRoutes } from "./api/hidden";
 import { serveMedia } from "./api/media";
+import { feedbackRoutes } from "./api/feedback";
 
 const logger = appLogger('Server');
 
@@ -40,6 +41,7 @@ async function main() {
       ...gameRoutes,
       ...notesRoutes,
       ...hiddenRoutes, // for hidden users, not private routes lol
+      ...feedbackRoutes,
     },
 
     error(err) {

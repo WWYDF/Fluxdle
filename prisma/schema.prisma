@@ -13,6 +13,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum FeedbackType {
+  BUG
+  SUGGESTION
+}
+
 model Completions {
   user                User                @relation(fields: [userId], references: [fluxerId], onDelete: Cascade)
   userId              String              // Fluxer UID
@@ -45,6 +50,7 @@ model User {
   bestStreak          Int                 @default(0)
   notes               Note?
   hiddenUsers         HiddenUser[]
+  feedback            Feedback[]
 
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @default(now()) @updatedAt
@@ -129,4 +135,17 @@ model Note {
   content             String?
 
   editedAt            DateTime            @default(now())
+}
+
+// Bug reports and requests
+model Feedback {
+  id                  Int                 @id @default(autoincrement())
+  subject             String
+  content             String
+  credit              Boolean             @default(false) // make sure user exists first if true
+  type                FeedbackType
+
+  user                User?               @relation(fields: [userId], references: [fluxerId])
+  userId              String?             // null so the feedback doesn't disappear if they delete their acc
+  createdAt           DateTime            @default(now())
 }

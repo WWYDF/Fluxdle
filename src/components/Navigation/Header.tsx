@@ -1,4 +1,4 @@
-import { ChartBarIcon, MegaphoneIcon, QuestionIcon, SignOutIcon } from "@phosphor-icons/react";
+import { ChartBarIcon, ChatCircleDotsIcon, MegaphoneIcon, QuestionIcon, SignOutIcon } from "@phosphor-icons/react";
 import { IconButton } from "../UI/IconButton";
 
 type HeaderProps = {
@@ -6,6 +6,7 @@ type HeaderProps = {
   onHelp: () => void;
   onStats: () => void;
   onUpdates: () => void;
+  onFeedback: () => void;
 };
 
 async function logout() {
@@ -14,7 +15,7 @@ async function logout() {
   window.location.assign("/");
 }
 
-export function Header({ signedIn, onHelp, onStats, onUpdates }: HeaderProps) {
+export function Header({ signedIn, onHelp, onStats, onUpdates, onFeedback }: HeaderProps) {
   const name = process.env.BUN_PUBLIC_SITE_NAME ?? "Flordle";
   return (
     <header className="flex h-14 shrink-0 items-center justify-between px-4">
@@ -23,6 +24,12 @@ export function Header({ signedIn, onHelp, onStats, onUpdates }: HeaderProps) {
         <IconButton label="Updates" onClick={onUpdates}>
           <MegaphoneIcon size={26} />
         </IconButton>
+        {/* Feedback needs a session, so it's hidden until you sign in. */}
+        {signedIn && (
+          <IconButton label="Send feedback" onClick={onFeedback}>
+            <ChatCircleDotsIcon size={26} />
+          </IconButton>
+        )}
         <IconButton label="How to play" onClick={onHelp}>
           <QuestionIcon size={26} />
         </IconButton>

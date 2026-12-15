@@ -9,6 +9,7 @@ type AppShellProps = {
   onHelp: () => void;
   onStats: () => void;
   onUpdates: () => void;
+  onFeedback: () => void;
   /** Highlighted sidebar icon: the open panel, or "account" while that modal is up. */
   active: SidebarId | null;
   onSelect: (id: SidebarId) => void;
@@ -29,6 +30,7 @@ export function AppShell({
   onHelp,
   onStats,
   onUpdates,
+  onFeedback,
   active,
   onSelect,
   panel,
@@ -39,7 +41,7 @@ export function AppShell({
 }: AppShellProps) {
   return (
     <div className="flex h-dvh flex-col">
-      <Header signedIn={signedIn} onHelp={onHelp} onStats={onStats} onUpdates={onUpdates} />
+      <Header signedIn={signedIn} onHelp={onHelp} onStats={onStats} onUpdates={onUpdates} onFeedback={onFeedback} />
       {!desktop && <Sidebar active={active} onSelect={onSelect} orientation="horizontal" />}
 
       <div className="flex min-h-0 flex-1">

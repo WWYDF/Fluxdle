@@ -2,6 +2,7 @@
 
 import { WORD_LENGTH } from "@/core/wordle";
 import * as v from "valibot";
+import { FeedbackType } from "../../prisma/client";
 
 export const CastGuessSchema = v.object({
   day: v.pipe(v.number(), v.integer(), v.minValue(0)),
@@ -22,3 +23,10 @@ export const UpdateAccountSchema = v.object({
   // null (or empty, which the client sends as null) unlinks the account from a server
   serverId: v.nullable(v.pipe(v.string(), v.trim(), v.regex(/^[\w-]{1,64}$/, "That doesn't look like a server ID"))),
 })
+
+export const SubmitFeedbackSchema = v.object({
+  subject: v.pipe(v.string(), v.trim(), v.minLength(1, "A subject is required"), v.maxLength(128)),
+  content: v.pipe(v.string(), v.trim(), v.minLength(1, "Content body is required"), v.maxLength(4000)),
+  type: v.enum(FeedbackType, "Pick BUG or SUGGESTION"),
+  credit: v.boolean(),
+});

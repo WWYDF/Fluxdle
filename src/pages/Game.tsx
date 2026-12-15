@@ -18,6 +18,7 @@ import { useNotes } from "@/core/hooks/useNotes";
 import { NotesPanel } from "@/components/Notes/NotesPanel";
 import { AccountModal } from "@/components/Modals/AccountModal";
 import { UpdatesModal } from "@/components/Modals/UpdatesModal";
+import { FeedbackModal } from "@/components/Modals/FeedbackModal";
 import { useHiddenUsers } from "@/core/hooks/useHiddenUsers";
 
 /** Shape of GET /api/game. The server reads the session cookie and fills in the user's parts. */
@@ -32,7 +33,7 @@ export type GameData = {
   hiddenUserIds: string[],
 };
 
-type ModalName = "login" | "help" | "stats" | "account" | "updates" | null;
+type ModalName = "login" | "help" | "stats" | "account" | "updates" | "feedback" | null;
 
 /** Loads today's puzzle plus the user's session-dependent state, then hands off to the game. */
 export function Game() {
@@ -138,6 +139,7 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats, 
         onHelp={() => setModal("help")}
         onStats={() => setModal("stats")}
         onUpdates={() => setModal("updates")}
+        onFeedback={() => setModal("feedback")}
         active={modal === "account" ? "account" : panel}
         onSelect={selectSidebar}
         panel={panel}
@@ -171,6 +173,11 @@ function GameView({ wordle, signedIn, serverId, completion, stats, globalStats, 
       />
       <AccountModal open={modal === "account"} onClose={() => setModal(null)} />
       <UpdatesModal open={modal === "updates"} onClose={() => setModal(null)} />
+      <FeedbackModal
+        open={modal === "feedback"}
+        onClose={() => setModal(null)}
+        onSent={() => game.showToast("Thanks for the feedback!")}
+      />
     </>
   );
 }
