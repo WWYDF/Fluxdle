@@ -3,6 +3,18 @@ import { Modal } from "./Modal";
 // newest first
 const changelog: { date: string; title: string; items: string[] }[] = [
   {
+    date: "December 14, 2026",
+    title: "Updates page",
+    items: [
+      "Added currently opened panel to localStorage so it stays open for next session",
+      `Added "Delete Account" button in User Settings`,
+      "Added colored border to currently online players",
+      `Added "Feedback" button to header for submitting bugs or suggestions`,
+      `Tweaked "Changelog" (this) to be slightly wider`,
+      "Posted the source code on GitHub! (WWYDF/Fluxdle)"
+    ],
+  },
+  {
     date: "December 8, 2026",
     title: "Updates page",
     items: [
@@ -41,7 +53,7 @@ type UpdatesModalProps = {
 
 export function UpdatesModal({ open, onClose }: UpdatesModalProps) {
   return (
-    <Modal open={open} onClose={onClose} title="Updates">
+    <Modal open={open} onClose={onClose} title="Updates" size="lg">
       <div className="space-y-5">
         {changelog.map(({ date, title, items }) => (
           <section key={`${date}-${title}`}>
